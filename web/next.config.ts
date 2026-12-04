@@ -37,11 +37,11 @@ const CSP = [
   // already is: a nonce-based CSP isn't compatible with this app's
   // inline-style/no-CSS-in-JS architecture (see comment above), so a
   // per-route CSP isn't practical either.
-  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com${isDev ? " 'unsafe-eval'" : ""}`,
+  `script-src 'self' 'unsafe-inline' https://checkout.razorpay.com https://www.googletagmanager.com${isDev ? " 'unsafe-eval'" : ""}`,
   "style-src 'self' 'unsafe-inline'",
-  "img-src 'self' data: blob:",
+  "img-src 'self' data: blob: https://www.google-analytics.com https://*.google-analytics.com",
   "font-src 'self'",
-  `connect-src 'self' https://*.blob.vercel-storage.com https://vercel.com https://api.razorpay.com https://lumberjack.razorpay.com${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
+  `connect-src 'self' https://*.blob.vercel-storage.com https://vercel.com https://api.razorpay.com https://lumberjack.razorpay.com https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com${supabaseOrigin ? ` ${supabaseOrigin}` : ""}`,
   // Razorpay's checkout renders inside an iframe it injects itself.
   "frame-src https://api.razorpay.com https://checkout.razorpay.com",
   "worker-src 'self' blob:",

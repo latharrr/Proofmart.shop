@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Script from "next/script";
 import type { ReactNode } from "react";
 import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import MotionLayer, { MOTION_BOOT } from "@/components/motion/motion-layer";
@@ -67,6 +68,8 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         </a>
         {children}
         <MotionLayer />
+        <Script src="https://www.googletagmanager.com/gtag/js?id=G-LW870PL3HS" strategy="afterInteractive" />
+        <Script src="/ga-init.js" strategy="afterInteractive" />
       </body>
     </html>
   );
