@@ -79,6 +79,20 @@ const SECURITY_HEADERS = [
 // build succeeds, `/api/inspect` and `/api/upload-token` are correctly
 // detected as serverless functions, and outputFileTracingIncludes below
 // still traces every OCR asset correctly under Turbopack.
+// Every function that runs OCR needs these; see outputFileTracingIncludes below.
+const OCR_FILES = [
+  "node_modules/tesseract.js/src/**/*",
+  "node_modules/tesseract.js-core/**/*",
+  "node_modules/bmp-js/**/*",
+  "node_modules/idb-keyval/**/*",
+  "node_modules/is-url/**/*",
+  "node_modules/node-fetch/**/*",
+  "node_modules/regenerator-runtime/**/*",
+  "node_modules/wasm-feature-detect/**/*",
+  "node_modules/zlibjs/**/*",
+  "src/lib/ocr/tessdata/**/*",
+];
+
 const nextConfig: NextConfig = {
   poweredByHeader: false,
   // Native/multi-file packages that must stay on disk as real files and be
@@ -125,18 +139,12 @@ const nextConfig: NextConfig = {
   // tesseract.js/src (`grep -rhoE "require\(['\"][a-zA-Z][^'\"]*['\"]\)"`)
   // and cross-referencing Node builtins out — this is every remaining one.
   outputFileTracingIncludes: {
-    "/api/inspect": [
-      "node_modules/tesseract.js/src/**/*",
-      "node_modules/tesseract.js-core/**/*",
-      "node_modules/bmp-js/**/*",
-      "node_modules/idb-keyval/**/*",
-      "node_modules/is-url/**/*",
-      "node_modules/node-fetch/**/*",
-      "node_modules/regenerator-runtime/**/*",
-      "node_modules/wasm-feature-detect/**/*",
-      "node_modules/zlibjs/**/*",
-      "src/lib/ocr/tessdata/**/*",
-    ],
+    "/api/inspect": OCR_FILES,
+    "/v1/extract": OCR_FILES,
+    "/v1/verify": OCR_FILES,
+    // Re-run is a server action on these two pages.
+    "/documents": OCR_FILES,
+    "/documents/*": OCR_FILES,
   },
   async headers() {
     return [{ source: "/(.*)", headers: SECURITY_HEADERS }];

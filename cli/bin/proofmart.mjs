@@ -10,6 +10,8 @@
 // everything a multipart upload needs, so there's nothing here to audit
 // beyond this one file plus Node itself.
 
+import { realpathSync } from "node:fs";
+import { pathToFileURL } from "node:url";
 import { readFile, writeFile } from "node:fs/promises";
 import { basename } from "node:path";
 
@@ -206,7 +208,8 @@ export async function run(argv, { fetchImpl = fetch, readFileImpl = readFile, wr
   return 0;
 }
 
-const isMain = import.meta.url === `file://${process.argv[1]}`;
+// npm runs this through a symlink in .bin, so compare real paths.
+const isMain = Boolean(process.argv[1]) && import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
 if (isMain) {
   run(process.argv.slice(2)).then((code) => {
     process.exitCode = code;

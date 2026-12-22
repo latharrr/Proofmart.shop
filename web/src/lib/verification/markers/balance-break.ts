@@ -1,30 +1,13 @@
 import "server-only";
 
-import {
-  assignRowToColumns,
-  cellCoordinate,
-  detectColumns,
-  groupRowsByY,
-  parseAmount,
-  type ColumnSpec,
-} from "../table-reconstruction";
+import { BALANCE_TOLERANCE, balanceDelta, cellCoordinate, isNewestFirst, readLedger } from "../table-reconstruction";
 import type { Marker, MarkerOutcome, VerificationFinding } from "../types";
-
-const TOLERANCE = 0.01;
-
-const HEADER_PATTERNS: ColumnSpec[] = [
-  { name: "date", pattern: /^date$/i },
-  { name: "description", pattern: /^(description|narration|particulars)$/i },
-  { name: "debit", pattern: /^(debit|withdrawal)s?$/i },
-  { name: "credit", pattern: /^(credit|deposit)s?$/i },
-  { name: "balance", pattern: /^balance$/i },
-];
 
 /**
  * BALANCE_BREAK
  *
  * Category:          Arithmetic
- * Required inputs:   A page with a table (`ProcessedPage.hasTable`) whose header row has *both* Debit and Credit
+ * Required inputs:   A page with a table whose header row has *both* Debit and Credit
  *                     columns (by exact header text — see limitations) plus a Balance column, and positioned text
  *                     for its data rows.
  * Detection logic:   Reconstructs rows/columns directly from real positioned text (not pdf-inspector's markdown
@@ -56,7 +39,7 @@ export const balanceBreakMarker: Marker = {
   name: "Balance break",
   category: "Arithmetic",
   description: "Checks running-balance continuity (balance = prior balance + credit − debit) in a reconstructed ledger table.",
-  requiredInputs: ["ProcessedPage.hasTable", "positioned text with Date/Debit/Credit/Balance headers"],
+  requiredInputs: ["positioned text with Date/Debit/Credit/Balance headers"],
   limitations: [
     "Column headers must match a known keyword (Date, Debit/Withdrawal, Credit/Deposit, Balance) — unrecognized header text means the table is skipped.",
     "Assumes vertically-aligned columns by x-position; ragged layouts can misassign cells.",
@@ -69,71 +52,38 @@ export const balanceBreakMarker: Marker = {
 
   run(ctx): MarkerOutcome {
     const { raw } = ctx;
-    const tablePages = ctx.document.pages.filter((p) => p.hasTable).map((p) => p.page);
-    if (tablePages.length === 0) {
-      return { status: "insufficient-data", reason: "No table detected in this document." };
-    }
-
+    const segments = readLedger(raw, ctx.document.pages.map((p) => p.page));
+    const newestFirst = isNewestFirst(segments);
     const findings: VerificationFinding[] = [];
-    let anyPageUsable = false;
+    let compared = 0;
 
-    for (const page of tablePages) {
-      const rows = groupRowsByY(raw.textItems, page);
-      const headerRowIndex = rows.findIndex((r) => {
-        const cols = detectColumns(r, HEADER_PATTERNS);
-        const names = new Set(cols.map((c) => c.name));
-        return names.has("balance") && names.has("debit") && names.has("credit");
-      });
-      if (headerRowIndex === -1) continue;
-      anyPageUsable = true;
-
-      const columns = detectColumns(rows[headerRowIndex], HEADER_PATTERNS);
-      let prevBalance: number | null = null;
-      let prevBalanceItem = null;
-
-      for (let i = headerRowIndex + 1; i < rows.length; i++) {
-        const assignment = assignRowToColumns(rows[i], columns);
-        const balanceItem = assignment.get("balance");
-        if (!balanceItem) continue;
-        const balance = parseAmount(balanceItem.text);
-        if (balance === null) continue;
-
-        if (prevBalance !== null && prevBalanceItem) {
-          const debitItem = assignment.get("debit");
-          const creditItem = assignment.get("credit");
-          const debit = debitItem ? (parseAmount(debitItem.text) ?? 0) : 0;
-          const credit = creditItem ? (parseAmount(creditItem.text) ?? 0) : 0;
-          const expected = prevBalance + credit - debit;
-          const delta = balance - expected;
-
-          if (Math.abs(delta) > TOLERANCE) {
-            const coords = [cellCoordinate(raw, page, balanceItem), cellCoordinate(raw, page, prevBalanceItem)];
-            const movementItem = creditItem ?? debitItem;
-            if (movementItem) coords.push(cellCoordinate(raw, page, movementItem));
-
-            findings.push({
-              id: `finding-balance-break-p${page}-r${i}`,
-              markerId: "BALANCE_BREAK",
-              markerName: "Balance break",
-              category: "Arithmetic",
-              severity: "critical",
-              verdict: "FAIL",
-              evidence: {
-                summary: `Running balance differs from prior + credit − debit by ${formatDelta(delta)}`,
-                detail: `${formatAmount(prevBalance)} + ${formatAmount(credit)} − ${formatAmount(debit)} = ${formatAmount(expected)}\ndocument shows           ${formatAmount(balance)}`,
-                coordinates: coords,
-              },
-            });
-          }
-        }
-
-        prevBalance = balance;
-        prevBalanceItem = balanceItem;
+    for (const { page, rows } of segments) {
+      const ordered = newestFirst ? [...rows].reverse() : rows;
+      for (let i = 1; i < ordered.length; i++) {
+        const [prior, row] = [ordered[i - 1], ordered[i]];
+        const delta = balanceDelta(prior, row);
+        if (delta === null) continue;
+        compared += 1;
+        if (Math.abs(delta) <= BALANCE_TOLERANCE) continue;
+        const cells = [row.balanceItem, prior.balanceItem, row.movementItem].filter((cell) => cell !== undefined);
+        findings.push({
+          id: `finding-balance-break-p${page}-${findings.length + 1}`,
+          markerId: "BALANCE_BREAK",
+          markerName: "Balance break",
+          category: "Arithmetic",
+          severity: "critical",
+          verdict: "FAIL",
+          evidence: {
+            summary: `Running balance differs from prior + credit − debit by ${formatDelta(delta)}`,
+            detail: `${formatAmount(prior.balance!)} + ${formatAmount(row.credit!)} − ${formatAmount(row.debit!)} = ${formatAmount(row.balance! - delta)}\ndocument shows           ${formatAmount(row.balance!)}`,
+            coordinates: cells.map((cell) => cellCoordinate(raw, page, cell)),
+          },
+        });
       }
     }
 
-    if (!anyPageUsable) {
-      return { status: "insufficient-data", reason: "No table with recognizable Date/Debit/Credit/Balance columns was found." };
+    if (compared === 0) {
+      return { status: "insufficient-data", reason: "No Debit/Credit/Balance table with two consecutive readable rows was found." };
     }
     return { status: "applicable", findings };
   },

@@ -1,52 +1,7 @@
 import "server-only";
 
-import {
-  assignRowToColumns,
-  cellCoordinate,
-  detectColumns,
-  groupRowsByY,
-  parseAmount,
-  type ColumnSpec,
-  type ReconstructedRow,
-} from "../table-reconstruction";
-import type { Coordinate, Marker, MarkerOutcome, VerificationFinding } from "../types";
-import type { TextItem } from "@/lib/pdf/extract";
-
-const TOLERANCE = 0.01;
-
-const HEADER_PATTERNS: ColumnSpec[] = [
-  { name: "debit", pattern: /^(debit|withdrawal)s?$/i },
-  { name: "credit", pattern: /^(credit|deposit)s?$/i },
-  { name: "balance", pattern: /^balance$/i },
-];
-
-interface PageLedger {
-  page: number;
-  rows: { item: TextItem; balance: number; debit: number; credit: number }[];
-}
-
-function buildPageLedger(rows: ReconstructedRow[], page: number): PageLedger | null {
-  const headerRowIndex = rows.findIndex((r) => {
-    const names = new Set(detectColumns(r, HEADER_PATTERNS).map((c) => c.name));
-    return names.has("balance") && names.has("debit") && names.has("credit");
-  });
-  if (headerRowIndex === -1) return null;
-
-  const columns = detectColumns(rows[headerRowIndex], HEADER_PATTERNS);
-  const ledgerRows: PageLedger["rows"] = [];
-  for (let i = headerRowIndex + 1; i < rows.length; i++) {
-    const assignment = assignRowToColumns(rows[i], columns);
-    const balanceItem = assignment.get("balance");
-    if (!balanceItem) continue;
-    const balance = parseAmount(balanceItem.text);
-    if (balance === null) continue;
-    const debit = parseAmount(assignment.get("debit")?.text ?? "") ?? 0;
-    const credit = parseAmount(assignment.get("credit")?.text ?? "") ?? 0;
-    ledgerRows.push({ item: balanceItem, balance, debit, credit });
-  }
-  if (ledgerRows.length === 0) return null;
-  return { page, rows: ledgerRows };
-}
+import { BALANCE_TOLERANCE, balanceDelta, cellCoordinate, isNewestFirst, readLedger } from "../table-reconstruction";
+import type { Marker, MarkerOutcome, VerificationFinding } from "../types";
 
 /**
  * CROSS_PAGE_TOTAL_MISMATCH
@@ -91,58 +46,38 @@ export const crossPageTotalMismatchMarker: Marker = {
 
   run(ctx): MarkerOutcome {
     const { raw } = ctx;
-    if (ctx.document.pages.length < 2) {
-      return { status: "insufficient-data", reason: "Document has fewer than two pages." };
-    }
-
-    // Scans every page for a real Debit/Credit/Balance header row rather than
-    // pre-filtering on `ProcessedPage.hasTable` (as BALANCE_BREAK does) —
-    // pdf-inspector's own table heuristic can miss a short 1-2 row
-    // continuation section at the top of a page, which is exactly the case
-    // this marker cares most about. The header-detection logic below is
-    // itself the real gate.
-    const ledgers = new Map<number, PageLedger>();
-    for (const p of ctx.document.pages) {
-      const rows = groupRowsByY(raw.textItems, p.page);
-      const ledger = buildPageLedger(rows, p.page);
-      if (ledger) ledgers.set(p.page, ledger);
-    }
-
-    const boundaryPages = [...ledgers.keys()].filter((p) => ledgers.has(p + 1)).sort((a, b) => a - b);
-    if (boundaryPages.length === 0) {
-      return { status: "insufficient-data", reason: "No two consecutive pages both had a recognizable Debit/Credit/Balance table." };
-    }
-
+    const segments = readLedger(raw, ctx.document.pages.map((p) => p.page));
+    const newestFirst = isNewestFirst(segments);
     const findings: VerificationFinding[] = [];
-    for (const page of boundaryPages) {
-      const current = ledgers.get(page)!;
-      const next = ledgers.get(page + 1)!;
-      const lastRow = current.rows[current.rows.length - 1];
-      const firstRow = next.rows[0];
+    let compared = 0;
 
-      const expected = lastRow.balance + firstRow.credit - firstRow.debit;
-      const delta = firstRow.balance - expected;
-      if (Math.abs(delta) > TOLERANCE) {
-        const coords: Coordinate[] = [
-          cellCoordinate(raw, current.page, lastRow.item),
-          cellCoordinate(raw, next.page, firstRow.item),
-        ];
-        findings.push({
-          id: `finding-cross-page-total-p${page}-p${page + 1}`,
-          markerId: "CROSS_PAGE_TOTAL_MISMATCH",
-          markerName: "Cross-page total mismatch",
-          category: "Arithmetic",
-          severity: "critical",
-          verdict: "FAIL",
-          evidence: {
-            summary: `Balance carried from page ${page} to page ${page + 1} differs by ${formatDelta(delta)}`,
-            detail: `page ${page} closing balance ${formatAmount(lastRow.balance)} + ${formatAmount(firstRow.credit)} − ${formatAmount(firstRow.debit)} = ${formatAmount(expected)}\npage ${page + 1} opening row shows  ${formatAmount(firstRow.balance)}`,
-            coordinates: coords,
-          },
-        });
-      }
+    for (let i = 1; i < segments.length; i++) {
+      const [current, next] = [segments[i - 1], segments[i]];
+      if (next.page !== current.page + 1) continue;
+      const boundary = [current.rows[current.rows.length - 1], next.rows[0]];
+      const [prior, row] = newestFirst ? [boundary[1], boundary[0]] : boundary;
+      const delta = balanceDelta(prior, row);
+      if (delta === null) continue;
+      compared += 1;
+      if (Math.abs(delta) <= BALANCE_TOLERANCE) continue;
+      findings.push({
+        id: `finding-cross-page-total-p${current.page}-p${next.page}`,
+        markerId: "CROSS_PAGE_TOTAL_MISMATCH",
+        markerName: "Cross-page total mismatch",
+        category: "Arithmetic",
+        severity: "critical",
+        verdict: "FAIL",
+        evidence: {
+          summary: `Balance carried from page ${prior.page} to page ${row.page} differs by ${formatDelta(delta)}`,
+          detail: `page ${prior.page} balance ${formatAmount(prior.balance!)} + ${formatAmount(row.credit!)} − ${formatAmount(row.debit!)} = ${formatAmount(row.balance! - delta)}\npage ${row.page} row shows  ${formatAmount(row.balance!)}`,
+          coordinates: [cellCoordinate(raw, prior.page, prior.balanceItem!), cellCoordinate(raw, row.page, row.balanceItem!)],
+        },
+      });
     }
 
+    if (compared === 0) {
+      return { status: "insufficient-data", reason: "No two consecutive pages both had a readable Debit/Credit/Balance table." };
+    }
     return { status: "applicable", findings };
   },
 };

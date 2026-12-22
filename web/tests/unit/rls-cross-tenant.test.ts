@@ -88,10 +88,10 @@ describe.skipIf(!hasCreds)("cross-tenant RLS isolation (live Supabase project)",
     if (bErr || !b.user) throw new Error(`Could not sign in as USER_B: ${bErr?.message}`);
     userBId = b.user.id;
 
-    // User A creates one row in every RLS-protected table this gate covers,
-    // as User A (a real authenticated insert, not a service-role bypass —
-    // this is exactly how the app itself creates these rows).
-    const doc = await clientA.from("documents").insert({ user_id: userAId, filename: "rls-test.pdf", size_bytes: 100, status: "ready" }).select("id").single();
+    // Documents and signatures are written by the server; keys and webhooks
+    // by User A. This is exactly how the app itself creates these rows.
+    const serviceClient = createClient(SUPABASE_URL!, SERVICE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
+    const doc = await serviceClient.from("documents").insert({ user_id: userAId, filename: "rls-test.pdf", size_bytes: 100, status: "ready" }).select("id").single();
     if (doc.error || !doc.data) throw new Error(`Setup: could not create test document: ${doc.error?.message}`);
     documentId = doc.data.id;
 
@@ -106,7 +106,7 @@ describe.skipIf(!hasCreds)("cross-tenant RLS isolation (live Supabase project)",
     if (hook.error || !hook.data) throw new Error(`Setup: could not create test webhook: ${hook.error?.message}`);
     webhookId = hook.data.id;
 
-    const sig = await clientA
+    const sig = await serviceClient
       .from("verification_signatures")
       .insert({ document_id: documentId, user_id: userAId, document_hash: "0".repeat(64), engine_version: "1", verdict: "CLEAR", payload: {}, signature: "x", key_id: "test" })
       .select("id")
@@ -117,7 +117,6 @@ describe.skipIf(!hasCreds)("cross-tenant RLS isolation (live Supabase project)",
     // webhook_deliveries has no INSERT policy for authenticated users on
     // purpose (see the create_webhooks migration) — only the service role
     // ever writes a delivery row, exactly as the real dispatch path does.
-    const serviceClient = createClient(SUPABASE_URL!, SERVICE_KEY!, { auth: { autoRefreshToken: false, persistSession: false } });
     const delivery = await serviceClient
       .from("webhook_deliveries")
       .insert({ webhook_endpoint_id: webhookId, user_id: userAId, event_type: "verification.completed", verification_id: "rls-test", payload: {} })
@@ -145,6 +144,18 @@ describe.skipIf(!hasCreds)("cross-tenant RLS isolation (live Supabase project)",
     // Confirm as the real owner that nothing actually changed.
     const stillThere = await clientA.from("documents").select("id, filename").eq("id", documentId).single();
     expect(stillThere.data?.filename).toBe("rls-test.pdf");
+  });
+
+  it("an owner cannot write their own verification result or signature", async () => {
+    await clientA.from("documents").update({ verdict: "CLEAR" }).eq("id", documentId);
+    const row = await clientA.from("documents").select("verdict").eq("id", documentId).single();
+    expect(row.data?.verdict).not.toBe("CLEAR");
+    const doc = await clientA.from("documents").insert({ user_id: userAId, filename: "own.pdf", size_bytes: 1, status: "ready" });
+    expect(doc.error).not.toBeNull();
+    const sig = await clientA
+      .from("verification_signatures")
+      .insert({ document_id: documentId, user_id: userAId, document_hash: "0".repeat(64), engine_version: "1", verdict: "CLEAR", payload: {}, signature: "y", key_id: "test" });
+    expect(sig.error).not.toBeNull();
   });
 
   it("User B cannot see, revoke, or read the hash of User A's API key", async () => {

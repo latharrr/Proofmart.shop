@@ -1,19 +1,13 @@
 import "server-only";
 
-import { assignRowToColumns, cellCoordinate, detectColumns, groupRowsByY, parseAmount, type ColumnSpec } from "../table-reconstruction";
+import { assignRowToColumns, cellCoordinate, findHeader, groupRowsByY, parseMovement } from "../table-reconstruction";
 import type { Coordinate, Marker, MarkerOutcome, VerificationFinding } from "../types";
-
-const HEADER_PATTERNS: ColumnSpec[] = [
-  { name: "date", pattern: /^date$/i },
-  { name: "debit", pattern: /^(debit|withdrawal)s?$/i },
-  { name: "credit", pattern: /^(credit|deposit)s?$/i },
-];
 
 /**
  * DUPLICATE_TRANSACTION
  *
  * Category:          Semantic
- * Required inputs:   A page with a table (`ProcessedPage.hasTable`) whose header row has a Date column and at
+ * Required inputs:   A page with a table whose header row has a Date column and at
  *                     least one of Debit/Credit, plus positioned text for its data rows.
  * Detection logic:   Reconstructs rows/columns from positioned text (same technique as BALANCE_BREAK — see that
  *                     marker for why the markdown table path isn't used). Groups data rows by (date, amount);
@@ -37,7 +31,7 @@ export const duplicateTransactionMarker: Marker = {
   name: "Duplicate transaction",
   category: "Semantic",
   description: "Flags rows in a reconstructed ledger table sharing an identical date and amount.",
-  requiredInputs: ["ProcessedPage.hasTable", "positioned text with Date + Debit/Credit headers"],
+  requiredInputs: ["positioned text with Date + Debit/Credit headers"],
   limitations: [
     "Matches on (date, amount) only — description text is not considered.",
     "Same column-alignment assumptions as BALANCE_BREAK.",
@@ -48,24 +42,15 @@ export const duplicateTransactionMarker: Marker = {
 
   run(ctx): MarkerOutcome {
     const { raw } = ctx;
-    const tablePages = ctx.document.pages.filter((p) => p.hasTable).map((p) => p.page);
-    if (tablePages.length === 0) {
-      return { status: "insufficient-data", reason: "No table detected in this document." };
-    }
-
     const findings: VerificationFinding[] = [];
     let anyPageUsable = false;
 
-    for (const page of tablePages) {
+    for (const { page } of ctx.document.pages) {
       const rows = groupRowsByY(raw.textItems, page);
-      const headerRowIndex = rows.findIndex((r) => {
-        const names = new Set(detectColumns(r, HEADER_PATTERNS).map((c) => c.name));
-        return names.has("date") && (names.has("debit") || names.has("credit"));
-      });
+      const header = (i: number) => findHeader(rows, i, ["date", "debit"]) ?? findHeader(rows, i, ["date", "credit"]);
+      const headerRowIndex = rows.findIndex((_, i) => header(i) !== null);
       if (headerRowIndex === -1) continue;
-      anyPageUsable = true;
-
-      const columns = detectColumns(rows[headerRowIndex], HEADER_PATTERNS);
+      const columns = header(headerRowIndex)!;
       const groups = new Map<string, { coords: Coordinate[]; dateText: string; amount: number }[]>();
 
       for (let i = headerRowIndex + 1; i < rows.length; i++) {
@@ -73,14 +58,11 @@ export const duplicateTransactionMarker: Marker = {
         const dateItem = assignment.get("date");
         if (!dateItem) continue;
         // The side that actually carries money: the other cell is often a filler ("-", "0.00").
-        const side = (["debit", "credit"] as const).find((name) => {
-          const cell = assignment.get(name);
-          return cell !== undefined && (parseAmount(cell.text) ?? 0) !== 0;
-        });
+        const side = (["debit", "credit"] as const).find((name) => (parseMovement(assignment.get(name)) ?? 0) !== 0);
         const amountItem = side && assignment.get(side);
         if (!side || !amountItem) continue;
-        const amount = parseAmount(amountItem.text);
-        if (amount === null) continue;
+        const amount = parseMovement(amountItem)!;
+        anyPageUsable = true;
 
         const dateText = dateItem.text.trim().toLowerCase();
         // A debit and a credit of the same amount on one day (a reversal) is not a duplicate.
@@ -112,7 +94,7 @@ export const duplicateTransactionMarker: Marker = {
     }
 
     if (!anyPageUsable) {
-      return { status: "insufficient-data", reason: "No table with recognizable Date + Debit/Credit columns was found." };
+      return { status: "insufficient-data", reason: "No table with a Date column and readable Debit/Credit amounts was found." };
     }
     return { status: "applicable", findings };
   },

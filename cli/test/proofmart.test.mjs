@@ -232,3 +232,14 @@ test("run: defaults to the real ProofMart domain when --base-url is omitted", as
   });
   assert.equal(capturedUrl, `${DEFAULT_BASE_URL}/v1/inspect`);
 });
+
+test("runs through an npm-style symlink, from a folder with a space in its name", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { mkdtempSync, symlinkSync } = await import("node:fs");
+  const { tmpdir } = await import("node:os");
+  const { join } = await import("node:path");
+  const { fileURLToPath } = await import("node:url");
+  const link = join(mkdtempSync(join(tmpdir(), "proofmart cli ")), "proofmart");
+  symlinkSync(fileURLToPath(new URL("../bin/proofmart.mjs", import.meta.url)), link);
+  assert.match(execFileSync(process.execPath, [link, "--version"], { encoding: "utf8" }), /\d+\.\d+\.\d+/);
+});

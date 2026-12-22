@@ -51,11 +51,9 @@ describe("VerificationEngine end-to-end", () => {
     const { result } = await verify(buf, "table.pdf");
     const skippedIds = result.markersSkipped.map((s) => s.markerId);
     expect(skippedIds).toContain("BALANCE_BREAK");
-    // DUPLICATE_TRANSACTION only needs Date + Debit/Credit, which this table
-    // does have — it legitimately runs, but the fixture's filler cell text
-    // ("R1C2") isn't a parseable amount, so it finds nothing to flag.
-    expect(result.markersRun).toContain("DUPLICATE_TRANSACTION");
-    expect(result.findings.filter((f) => f.markerId === "DUPLICATE_TRANSACTION")).toHaveLength(0);
+    // Its cells ("R1C2") aren't amounts either, so nothing was compared.
+    expect(skippedIds).toContain("DUPLICATE_TRANSACTION");
+    expect(result.verdict).toBe("INCONCLUSIVE");
   });
 
   it("a scanned page: OCR_LOW_CONFIDENCE fires, verdict REVIEW", async () => {

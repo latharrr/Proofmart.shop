@@ -5,8 +5,6 @@ import { MARKER_REGISTRY } from "./registry";
 import type { MarkerContext, VerificationResult } from "./types";
 import { computeVerdict } from "./verdict";
 
-const CONTENT_BEARING_CATEGORIES = new Set(["Arithmetic", "Semantic"]);
-
 /**
  * Runs every registered marker against a document and computes the
  * deterministic aggregate verdict. Synchronous and pure given its inputs —
@@ -31,19 +29,11 @@ export class VerificationEngine {
     const documentKind = classifyDocumentKind(ctx.document);
     let verdict = computeVerdict(findings, markersRun.length);
 
-    // A "CLEAR" verdict means every marker that ran found nothing wrong —
-    // but if only extraction-quality markers (OCR/encoding) ran, and no
-    // content-bearing check (ledger arithmetic, date sequence) could even
-    // attempt to run, "clear" overstates what was actually verified for an
-    // unrecognized document type. Downgrade to INCONCLUSIVE instead of
-    // implying a check that never happened.
-    if (verdict === "CLEAR" && documentKind === "generic") {
-      const ranContentBearing = markersRun.some((id) => {
-        const marker = MARKER_REGISTRY.find((m) => m.id === id);
-        return marker && CONTENT_BEARING_CATEGORIES.has(marker.category);
-      });
-      if (!ranContentBearing) verdict = "INCONCLUSIVE";
-    }
+    // "CLEAR" has to mean the document's own numbers were checked. If no
+    // arithmetic marker could compare a single row (an unreadable table, an
+    // invoice, a receipt), finding nothing wrong proves nothing: say so.
+    const checkedArithmetic = MARKER_REGISTRY.some((m) => m.category === "Arithmetic" && markersRun.includes(m.id));
+    if (verdict === "CLEAR" && !checkedArithmetic) verdict = "INCONCLUSIVE";
 
     return { verdict, findings, markersRun, markersSkipped, documentKind };
   }

@@ -5,6 +5,7 @@ import type { ProcessingError, ProcessingErrorCode } from "@/lib/pdf/types";
 import { ProcessingFailure } from "@/lib/pdf/types";
 import { isTrustedBlobUrl, sanitizeFilename } from "@/lib/pdf/upload-safety";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { failedDocumentInsert, hashDocumentBytes, readyDocumentInsert } from "@/lib/documents";
 import { checkRateLimit, clientIp } from "@/lib/rate-limit";
 import { logRequest } from "@/lib/observability/log";
@@ -81,6 +82,8 @@ export async function POST(request: Request) {
   const supabase = isSupabaseConfigured() ? await createClient() : null;
   const claims = supabase ? (await supabase.auth.getClaims()).data?.claims : null;
   const userId = typeof claims?.sub === "string" ? claims.sub : null;
+  // Saved results are written by the server, never with the caller's own session.
+  const db = createServiceClient() ?? supabase;
 
   const rateLimitKey = userId ? `inspect:user:${userId}` : `inspect:ip:${clientIp(request)}`;
   const rateLimitConfig = userId ? RATE_LIMIT_USER : RATE_LIMIT_ANON;
@@ -110,23 +113,24 @@ export async function POST(request: Request) {
     // serverless runtime.
     const { document, verification } = await runVerify(buffer, { filename, sizeBytes: buffer.byteLength });
 
-    if (userId && supabase) {
+    if (userId && db) {
       // Only keep the blob when there's actually one to keep — a direct
       // (non-Blob) upload has nothing to persist a reference to, so the
       // saved document still records real findings, just with no stored
       // PDF to reopen or re-run against later.
-      persistedFile = blobUrl !== null;
-      await supabase.from("documents").insert({
+      const { error: saveError } = await db.from("documents").insert({
         user_id: userId,
         ...readyDocumentInsert({
           filename,
           sizeBytes: buffer.byteLength,
           document,
           verification,
-          storagePathname: persistedFile ? blobUrl : null,
+          storagePathname: blobUrl,
           documentHash: hashDocumentBytes(buffer),
         }),
       });
+      if (saveError) console.error(`[inspect] request ${requestId} could not save the document:`, saveError.message);
+      persistedFile = blobUrl !== null && !saveError;
       await recordAuditEvent({ userId, eventType: "document_uploaded", metadata: { sizeBytes: buffer.byteLength, pageCount: document.pageCount } });
       await recordAuditEvent({ userId, eventType: "verification_completed", metadata: { verdict: verification.verdict, findingsCount: verification.findings.length } });
     }
@@ -145,8 +149,8 @@ export async function POST(request: Request) {
   } catch (err) {
     const error =
       err instanceof ProcessingFailure ? err.error : ({ code: "processing-failed", message: "Unexpected server error while processing the PDF." } as const);
-    if (userId && supabase) {
-      await supabase
+    if (userId && db) {
+      await db
         .from("documents")
         .insert({ user_id: userId, ...failedDocumentInsert({ filename, sizeBytes: buffer.byteLength, errorCode: error.code, errorMessage: error.message }) });
       await recordAuditEvent({ userId, eventType: "document_uploaded", metadata: { sizeBytes: buffer.byteLength, failed: true, errorCode: error.code } });
@@ -165,6 +169,6 @@ export async function POST(request: Request) {
     // Best-effort cleanup — an upload that wasn't saved to a document
     // shouldn't linger in Blob storage (these can be real financial
     // documents). Never fails the request over a cleanup error.
-    if (blobUrl && !persistedFile) void del(blobUrl).catch(() => {});
+    if (blobUrl && !persistedFile) await del(blobUrl).catch((err) => console.error(`[inspect] request ${requestId} could not delete the upload:`, err instanceof Error ? err.message : err));
   }
 }

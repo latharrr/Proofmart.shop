@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import { signVerificationResult, type SignedPayload } from "@/lib/signing/sign";
 import { generateDossierPdf } from "@/lib/dossier/generate-pdf";
 import type { DocumentRow } from "@/lib/documents";
@@ -84,7 +85,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     // one received (this happened in production when font encoding threw).
     const pdfBytes = await generateDossierPdf({ filename: doc.filename, envelope: doc.result, signature });
 
-    await supabase.from("verification_signatures").insert({
+    const { error: saveError } = await (createServiceClient() ?? supabase).from("verification_signatures").insert({
       id: payload.verificationId,
       document_id: doc.id,
       user_id: userId,
@@ -96,6 +97,8 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
       algorithm: signature.algorithm,
       key_id: signature.keyId,
     });
+    // An unrecorded signature would fail verification later, so don't hand the dossier out.
+    if (saveError) throw new Error(`could not record the signature: ${saveError.message}`);
 
     logRequest({ requestId, route: "/api/documents/[id]/dossier", method: "GET", status: 200, durationMs: Date.now() - start, userId });
     return new Response(new Blob([new Uint8Array(pdfBytes)]), {

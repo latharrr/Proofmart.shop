@@ -4,4 +4,4 @@
  * can tell a user their saved verdict was computed by an older engine and
  * offer Re-run, rather than silently presenting a stale result as current.
  */
-export const VERIFICATION_ENGINE_VERSION = "1";
+export const VERIFICATION_ENGINE_VERSION = "2";
