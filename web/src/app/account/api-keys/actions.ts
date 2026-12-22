@@ -38,7 +38,9 @@ export async function revokeApiKey(keyId: string): Promise<void> {
   if (!userId) return;
 
   const supabase = await createClient();
-  await supabase.from("api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", keyId).eq("user_id", userId);
+  const { data, error } = await supabase.from("api_keys").update({ revoked_at: new Date().toISOString() }).eq("id", keyId).eq("user_id", userId).select("id");
+  // Never let a key look revoked when it still works; app/error.tsx tells the person.
+  if (error || data.length === 0) throw new Error(`[api-keys] revoke failed: ${error?.message ?? "no matching key"}`);
 
   await recordAuditEvent({ userId, eventType: "api_key_revoked", metadata: { apiKeyId: keyId } });
   revalidatePath("/account/api-keys");

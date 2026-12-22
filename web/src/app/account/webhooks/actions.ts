@@ -47,7 +47,8 @@ export async function toggleWebhook(id: string, enabled: boolean): Promise<void>
   const userId = await currentUserId();
   if (!userId) return;
   const supabase = await createClient();
-  await supabase.from("webhook_endpoints").update({ enabled }).eq("id", id).eq("user_id", userId);
+  const { error } = await supabase.from("webhook_endpoints").update({ enabled }).eq("id", id).eq("user_id", userId);
+  if (error) throw new Error(`[webhooks] update failed: ${error.message}`);
   await recordAuditEvent({ userId, eventType: "webhook_updated", metadata: { webhookId: id, enabled } });
   revalidatePath("/account/webhooks");
 }
@@ -56,7 +57,8 @@ export async function deleteWebhook(id: string): Promise<void> {
   const userId = await currentUserId();
   if (!userId) return;
   const supabase = await createClient();
-  await supabase.from("webhook_endpoints").delete().eq("id", id).eq("user_id", userId);
+  const { error } = await supabase.from("webhook_endpoints").delete().eq("id", id).eq("user_id", userId);
+  if (error) throw new Error(`[webhooks] delete failed: ${error.message}`);
   await recordAuditEvent({ userId, eventType: "webhook_deleted", metadata: { webhookId: id } });
   revalidatePath("/account/webhooks");
 }

@@ -29,7 +29,8 @@ export async function deleteDocument(id: string): Promise<void> {
   const { data: doc } = await supabase.from("documents").select("storage_pathname").eq("id", id).eq("user_id", userId).maybeSingle();
   if (doc?.storage_pathname) await del(doc.storage_pathname).catch((err) => console.error("[documents] could not delete the stored file:", err instanceof Error ? err.message : err));
 
-  await supabase.from("documents").delete().eq("id", id).eq("user_id", userId);
+  const { error } = await supabase.from("documents").delete().eq("id", id).eq("user_id", userId);
+  if (error) throw new Error(`[documents] delete failed: ${error.message}`);
   await recordAuditEvent({ userId, eventType: "document_deleted", metadata: { documentId: id } });
   revalidatePath("/documents");
 }

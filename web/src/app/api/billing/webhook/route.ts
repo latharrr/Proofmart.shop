@@ -58,12 +58,18 @@ export async function POST(request: Request) {
     const razorpayOrderId = body.payload?.order?.entity?.id;
     if (typeof userId === "string") {
       const supabase = createServiceClient();
-      if (supabase) {
-        await supabase
-          .from("subscriptions")
-          .upsert({ user_id: userId, plan: "pro", status: "active", razorpay_customer_id: razorpayOrderId }, { onConflict: "user_id" });
-        await recordAuditEvent({ userId, eventType: "billing_upgraded", metadata: { razorpayOrderId: razorpayOrderId ?? null } });
+      const saved = supabase
+        ? await supabase
+            .from("subscriptions")
+            .upsert({ user_id: userId, plan: "pro", status: "active", razorpay_customer_id: razorpayOrderId }, { onConflict: "user_id" })
+        : null;
+      if (!saved || saved.error) {
+        // The customer has paid: a 5xx makes Razorpay send the event again instead of losing the upgrade.
+        console.error(`[billing] request ${requestId} could not save the upgrade:`, saved?.error?.message ?? "service client not configured");
+        logRequest({ requestId, route, method: "POST", status: 503, durationMs: Date.now() - start, userId, failureCategory: "upgrade_not_saved" });
+        return Response.json({ error: "could not save the upgrade", requestId }, { status: 503 });
       }
+      await recordAuditEvent({ userId, eventType: "billing_upgraded", metadata: { razorpayOrderId: razorpayOrderId ?? null } });
     }
   }
 

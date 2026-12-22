@@ -142,7 +142,7 @@ export default function PrivacyPage() {
             </Section>
 
             <Section id="who-sees" n="05" title="Who else sees your data">
-              <p>Two infrastructure providers handle data, and a payment processor handles Pro checkout. No other third party receives document content.</p>
+              <p>Two infrastructure providers handle data, and a payment processor handles Pro checkout. No other third party receives document content. Google Analytics measures visits to the site.</p>
               <div className="pm-ledger-wrap">
                 <table className="pm-ledger pm-sec-table">
                   <thead>
@@ -168,6 +168,11 @@ export default function PrivacyPage() {
                       <td data-label="Used for">Payments for the Pro plan, once billing is enabled</td>
                       <td data-label="Holds">Your email, user ID and the order; card, UPI or bank details you enter at checkout stay with Razorpay</td>
                     </tr>
+                    <tr>
+                      <th scope="row">Google Analytics</th>
+                      <td data-label="Used for">Counting visits and seeing which pages are used</td>
+                      <td data-label="Holds">Page addresses, referrer, approximate location, and browser and device details; never your files or results</td>
+                    </tr>
                   </tbody>
                 </table>
               </div>
@@ -190,12 +195,12 @@ export default function PrivacyPage() {
             </Section>
 
             <Section id="cookies" n="07" title="Cookies">
-              <p>Sessions are cookie-based: one cookie keeps you signed in. There are no advertising or cross-site tracking cookies.</p>
+              <p>Sessions are cookie-based: one cookie keeps you signed in. Google Analytics sets its own cookies (names starting with <code>_ga</code>) to count visits. You can block them in your browser and ProofMart will still work. We set no advertising cookies.</p>
             </Section>
 
             <Section id="changes" n="08" title="Changes to this policy">
               <p>If this policy changes in a way that matters, the change will be noted here with the date. Continued use of the service after a change means you accept the updated policy.</p>
-              <p className="pm-mono">Last updated: 25 October 2026.</p>
+              <p className="pm-mono">Last updated: 22 December 2026. Added Google Analytics.</p>
             </Section>
           </div>
         </div>
