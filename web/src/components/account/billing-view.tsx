@@ -89,7 +89,7 @@ export default function BillingView({ usage, reset, daysLeft, checkout }: { usag
         <div className="pm-acct-usage-plan">
           <p className="pm-t-label pm-acct-kicker">Current plan</p>
           <p className="pm-t-heading pm-acct-usage-plan-name">{plan.name}</p>
-          <p className="pm-acct-hint">{plan.priceInPaise === 0 ? "₹0 a month · no card on file" : `${price(plan)} a month, billed through Razorpay`}</p>
+          <p className="pm-acct-hint">{plan.priceInPaise === 0 ? "₹0 a month · no card on file" : `${price(plan)} once, through Razorpay · no renewal`}</p>
           <dl className="pm-acct-usage-facts">
             <div>
               <dt className="pm-t-label">Quota</dt>
@@ -132,7 +132,7 @@ export default function BillingView({ usage, reset, daysLeft, checkout }: { usag
                 </div>
                 <p className="pm-acct-plan-price">
                   <span className="pm-t-heading-lg pm-acct-plan-amount">{price(p)}</span>
-                  <span className="pm-acct-plan-unit">/ month</span>
+                  <span className="pm-acct-plan-unit">{isPro ? "/ once" : "/ month"}</span>
                 </p>
                 {copy && <p className="pm-acct-plan-body">{copy.body}</p>}
                 <p className="pm-acct-plan-calls">
@@ -154,7 +154,9 @@ export default function BillingView({ usage, reset, daysLeft, checkout }: { usag
                       <>
                         <CreateCheckoutButton />
                         <p className="pm-acct-plan-fine">
-                          Paid monthly through Razorpay. The new limit applies as soon as payment clears, including to calls already made this month.
+                          One payment through Razorpay, not a subscription: nothing renews, and Pro stays on your account with{" "}
+                          {PLANS.pro.monthlyVerifyLimit.toLocaleString("en-IN")} calls resetting on the 1st of each month. The new limit applies as soon as
+                          payment clears, including to calls already made this month.
                         </p>
                       </>
                     ) : (

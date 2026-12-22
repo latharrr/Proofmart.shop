@@ -45,10 +45,11 @@ export interface PricingTier {
   highlight?: boolean;
 }
 
-// Mirrors the live PLANS in lib/billing/plans.ts exactly — flat monthly
-// subscription, not usage-metered. Keep both in sync: this page claims to
-// be the real pricing, so it must never show a plan the billing code
-// doesn't actually implement.
+// Mirrors the live PLANS in lib/billing/plans.ts exactly — one Pro payment,
+// not a subscription and not usage-metered; the plan's call allowance resets
+// each calendar month. Keep both in sync: this page claims to be the real
+// pricing, so it must never show a plan the billing code doesn't actually
+// implement.
 export const PRICING: PricingTier[] = [
   {
     tier: "Free",
@@ -61,7 +62,7 @@ export const PRICING: PricingTier[] = [
   {
     tier: "Pro",
     price: "₹999",
-    unit: "/ month",
+    unit: "/ once",
     body: "For teams running ProofMart in a review or underwriting loop.",
     cta: "Upgrade to Pro",
     included: ["2,000 verification calls a month", "Everything in Free", "Priority email support"],

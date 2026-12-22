@@ -30,7 +30,7 @@ export default function PricingSection() {
           label="Pricing"
           meta="INR · Razorpay"
           id="pricing-title"
-          title="Flat monthly. No per-page metering."
+          title="One payment. No per-page metering."
           aside={<p>Start free with the full engine. Upgrade when your team runs ProofMart inside a review or underwriting loop.</p>}
         />
 
@@ -45,7 +45,7 @@ export default function PricingSection() {
                     <span className="pm-plan-tier">{PLANS[id].name}</span>
                     <span className="pm-plan-price">
                       <span className="pm-mono">{INR.format(PLANS[id].priceInPaise / 100)}</span>
-                      <span className="pm-plan-unit">/ month</span>
+                      <span className="pm-plan-unit">{id === "pro" ? "/ once" : "/ month"}</span>
                     </span>
                   </th>
                 ))}
@@ -84,7 +84,7 @@ export default function PricingSection() {
 
         <p className="pm-note pm-mono">Placeholder pricing — subject to change.</p>
         <p className="pm-note">
-          Prices in INR, billed monthly through Razorpay. A call is one <span className="pm-mono">/v1/verify</span> request, whatever the page count. Every key
+          Prices in INR. Pro is a single payment through Razorpay, not a subscription: nothing renews, and its calls reset on the 1st of each month. A call is one <span className="pm-mono">/v1/verify</span> request, whatever the page count. Every key
           is also rate-limited to 60 requests a minute on both plans.
         </p>
       </div>
