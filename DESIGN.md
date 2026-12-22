@@ -266,7 +266,7 @@ Exact, mechanical, quiet: transform, opacity, clip-path and stroke-dashoffset on
    - the system panel types at 18ms a character, a caret riding each row, then the curl line types and its Copy button fades in.
 
    **On scroll:**
-   - body blocks rise 16px and fade in (400ms, started at 85% of the viewport);
+   - body blocks rise 16px and fade in (400ms, started at 85% of the viewport on the home page, on entry elsewhere);
    - headings rise while their glyphs decode;
    - index rows draw, fill and scramble.
 

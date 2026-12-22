@@ -20,6 +20,8 @@ export interface LiveDocumentState {
   document: ProcessedDocument | null;
   verification: VerificationResult | null;
   fileMeta: FileMeta | null;
+  /** The server saved this scan to the signed-in account. */
+  saved: boolean;
   page: number;
   pageDims: PageDimensions | null;
   loadFile: (file: File) => void;
@@ -113,6 +115,7 @@ export function useLiveDocument(canvasRef: React.RefObject<HTMLCanvasElement | n
   const [doc, setDoc] = useState<ProcessedDocument | null>(null);
   const [verification, setVerification] = useState<VerificationResult | null>(null);
   const [fileMeta, setFileMeta] = useState<FileMeta | null>(null);
+  const [saved, setSaved] = useState(false);
   const [page, setPage] = useState(1);
   const [pageDims, setPageDims] = useState<PageDimensions | null>(null);
 
@@ -179,6 +182,7 @@ export function useLiveDocument(canvasRef: React.RefObject<HTMLCanvasElement | n
 
         setDoc(processed);
         setVerification(verificationResult);
+        setSaved(payload.saved === true);
         setPage(1);
         setPageDims(dims);
         setStage("ready");
@@ -217,5 +221,5 @@ export function useLiveDocument(canvasRef: React.RefObject<HTMLCanvasElement | n
     };
   }, [stage, page, canvasRef]);
 
-  return { stage, error, document: doc, verification, fileMeta, page, pageDims, loadFile, goToPage, reset };
+  return { stage, error, document: doc, verification, fileMeta, saved, page, pageDims, loadFile, goToPage, reset };
 }

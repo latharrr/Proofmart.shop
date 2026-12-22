@@ -81,7 +81,7 @@ function docThumb(id: string): Promise<HTMLCanvasElement | null> {
  * visitor prefers reduced motion. The home page's scroll-driven layer is
  * separate (home-scroll.ts).
  *
- *   [data-reveal]   y 16→0 + fade, once, when its top crosses 85% of the viewport
+ *   [data-reveal]   y 16→0 + fade, once, when its top crosses 85% of the viewport (home) or enters it (elsewhere)
  *   [data-leader]   the index row's hairline draws, its leader fills, its [nn] scrambles
  *   [data-decode]   heading glyphs scramble and resolve (500ms, once) as it rises
  *   [data-cursor]   an "Inspect ↗" or "Copy" label rides beside the (always visible) system cursor
@@ -111,10 +111,19 @@ export default function MotionLayer() {
           }
         }
       },
-      { rootMargin: "0px 0px -15% 0px" },
+      // Only the home page is sure to scroll past its last block; elsewhere a card in the bottom strip would stay hidden.
+      { rootMargin: pathname === "/" ? "0px 0px -15% 0px" : "0px" },
     );
-    document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-in]), [data-leader]:not([data-in]), [data-decode]:not([data-in])").forEach((el) => io.observe(el));
-    return () => io.disconnect();
+    const observeAll = () =>
+      document.querySelectorAll<HTMLElement>("[data-reveal]:not([data-in]), [data-leader]:not([data-in]), [data-decode]:not([data-in])").forEach((el) => io.observe(el));
+    observeAll();
+    // Content behind a loading.tsx arrives after the pathname has already changed.
+    const added = new MutationObserver(observeAll);
+    added.observe(document.body, { childList: true, subtree: true });
+    return () => {
+      added.disconnect();
+      io.disconnect();
+    };
   }, [pathname]);
 
   // Header: scrolled state always; hide on the way down only with motion.

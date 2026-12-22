@@ -519,7 +519,7 @@ export default function EvidenceRail() {
 
           <div className="pm-rail-ffoot">
             <span>↑ ↓ to move · Enter to pin · Esc to clear</span>
-            <span>{isLive ? "local · not persisted" : "proofmart.shop/d/req_8fk2"}</span>
+            <span>{!isLive ? "proofmart.shop/d/req_8fk2" : live.stage !== "ready" ? "" : live.saved ? "saved to My documents" : "not saved"}</span>
           </div>
         </div>
       </div>

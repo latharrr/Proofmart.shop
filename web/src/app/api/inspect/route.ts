@@ -103,6 +103,7 @@ export async function POST(request: Request) {
   const { buffer, filename, blobUrl } = input;
 
   let persistedFile = false;
+  let saved = false;
   try {
     // Same engine invocation /v1/verify runs (lib/api/pipeline.ts) — the
     // web UI and the public API are two callers of one pipeline, not two
@@ -130,7 +131,8 @@ export async function POST(request: Request) {
         }),
       });
       if (saveError) console.error(`[inspect] request ${requestId} could not save the document:`, saveError.message);
-      persistedFile = blobUrl !== null && !saveError;
+      saved = !saveError;
+      persistedFile = blobUrl !== null && saved;
       await recordAuditEvent({ userId, eventType: "document_uploaded", metadata: { sizeBytes: buffer.byteLength, pageCount: document.pageCount } });
       await recordAuditEvent({ userId, eventType: "verification_completed", metadata: { verdict: verification.verdict, findingsCount: verification.findings.length } });
     }
@@ -145,7 +147,7 @@ export async function POST(request: Request) {
       processingTimeMs: document.processingTimeMs,
       pageCount: document.pageCount,
     });
-    return Response.json({ document, verification, requestId });
+    return Response.json({ document, verification, saved, requestId });
   } catch (err) {
     const error =
       err instanceof ProcessingFailure ? err.error : ({ code: "processing-failed", message: "Unexpected server error while processing the PDF." } as const);

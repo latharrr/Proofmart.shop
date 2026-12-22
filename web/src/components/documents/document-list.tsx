@@ -21,13 +21,13 @@ export type DocumentListRow = Pick<
  * page-1 thumbnail (motion-layer.tsx). On a phone each row folds into a card.
  */
 export default function DocumentList({ docs }: { docs: DocumentListRow[] }) {
-  const tally = { FAIL: 0, REVIEW: 0, CLEAR: 0 };
+  const tally = { FAIL: 0, REVIEW: 0, INCONCLUSIVE: 0, CLEAR: 0 };
   for (const d of docs) if (d.status === "ready" && d.verdict && d.verdict in tally) tally[d.verdict as keyof typeof tally] += 1;
 
   return (
     <div className="pm-docs" data-testid="documents-list">
       <div className="pm-docs-tally" aria-label="Verdicts in this list">
-        {(["FAIL", "REVIEW", "CLEAR"] as const).map((v) => (
+        {(["FAIL", "REVIEW", "INCONCLUSIVE", "CLEAR"] as const).map((v) => (
           <span key={v} className="pm-docs-tally-item" data-verdict={v} data-zero={tally[v] === 0 || undefined}>
             <span className="pm-docs-tally-n">{tally[v]}</span>
             <span className="pm-docs-tally-l">
