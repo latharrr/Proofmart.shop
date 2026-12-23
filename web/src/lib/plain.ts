@@ -33,7 +33,7 @@ export function answer({ verdict, findings, markersRun }: Pick<VerificationResul
   const looks = findings.length - wrong;
   const look = looks ? ` ${count(looks)} ${wrong ? "other " : ""}${looks === 1 ? "thing needs" : "things need"} a look.` : "";
 
-  // The engine can clear a file without comparing its pages, e.g. when each one opens with a "Brought forward" row.
+  // The engine can clear a file without comparing its pages, e.g. when each one starts with its own "Opening balance" row.
   const apart = pageCount > 1 && !markersRun.includes("CROSS_PAGE_TOTAL_MISMATCH");
   const joins = apart ? " We couldn’t compare one page with the next, so check that each page starts on the balance the last one ended with." : "";
 

@@ -145,7 +145,7 @@ export interface LedgerRow {
   /** null when a movement cell held text that isn't an amount: the row can't be checked. */
   debit: number | null;
   credit: number | null;
-  /** Opening / brought-forward row: seeds the running balance. */
+  /** Opening-balance row: a fresh start, so it is never compared. "Brought forward" is not one: it claims the previous balance and must match it. */
   seeds: boolean;
 }
 
@@ -184,7 +184,7 @@ export function readLedger(raw: RawExtraction, pages: number[]): { page: number;
         balance,
         debit,
         credit,
-        seeds: debit === 0 && credit === 0 && /\b(opening|brought forward|b\/f)\b/i.test(text),
+        seeds: debit === 0 && credit === 0 && /\bopening\b/i.test(text) && !/\b(brought|b\/f)/i.test(text),
       });
     }
   }

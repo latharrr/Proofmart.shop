@@ -25,6 +25,8 @@ import type { Marker, MarkerOutcome, VerificationFinding } from "../types";
  *     an intervening page of prose) is not checked.
  *   - Same column-header and x-alignment assumptions as BALANCE_BREAK; does not run on a single combined
  *     Amount column.
+ *   - A page that starts with its own "Opening balance" row is taken as a fresh start and not compared. A "Brought
+ *     forward" row is compared: it has to equal the last balance on page N.
  * False positives:
  *   - A PDF that concatenates two genuinely separate statements/accounts back-to-back (not a real continuation)
  *     will be flagged as if it were one broken ledger — this marker cannot distinguish that case from a real
@@ -39,6 +41,7 @@ export const crossPageTotalMismatchMarker: Marker = {
   limitations: [
     "Only checks numerically adjacent page pairs (N, N+1); a table split by an intervening non-table page is not checked.",
     "Same column-header and x-alignment assumptions as BALANCE_BREAK.",
+    "A page that starts with its own Opening balance row is taken as a fresh start and not compared with the page before it.",
   ],
   falsePositiveConsiderations: [
     "Two genuinely separate statements/accounts concatenated into one PDF will be flagged as a broken continuation, since this marker can't distinguish that from a real carry-forward break.",

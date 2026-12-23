@@ -264,7 +264,7 @@ export async function dateSequenceAnomalyPdf(): Promise<Buffer> {
   return buildLedgerPdf("Statement With Out-of-Order Date", dateSequenceAnomalyRows());
 }
 
-async function buildTwoPageLedgerPdf(title: string, page1Rows: LedgerRow[], page2Rows: LedgerRow[]): Promise<Buffer> {
+export async function buildTwoPageLedgerPdf(title: string, page1Rows: LedgerRow[], page2Rows: LedgerRow[]): Promise<Buffer> {
   const doc = await PDFDocument.create();
   const font = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
