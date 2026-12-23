@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { recordAuditEvent } from "@/lib/audit";
+import { safeNext } from "@/lib/safe-next";
 
 /**
  * PKCE code-exchange endpoint, shared by every auth flow that mails or
@@ -12,8 +13,7 @@ import { recordAuditEvent } from "@/lib/audit";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  let next = searchParams.get("next") ?? "/";
-  if (!next.startsWith("/")) next = "/";
+  const next = safeNext(searchParams.get("next"));
 
   if (code && isSupabaseConfigured()) {
     const supabase = await createClient();

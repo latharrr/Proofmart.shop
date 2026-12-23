@@ -103,7 +103,7 @@ export async function POST(request: Request) {
   const { buffer, filename, blobUrl } = input;
 
   let persistedFile = false;
-  let saved = false;
+  let documentId: string | null = null;
   try {
     // Same engine invocation /v1/verify runs (lib/api/pipeline.ts) — the
     // web UI and the public API are two callers of one pipeline, not two
@@ -119,20 +119,24 @@ export async function POST(request: Request) {
       // (non-Blob) upload has nothing to persist a reference to, so the
       // saved document still records real findings, just with no stored
       // PDF to reopen or re-run against later.
-      const { error: saveError } = await db.from("documents").insert({
-        user_id: userId,
-        ...readyDocumentInsert({
-          filename,
-          sizeBytes: buffer.byteLength,
-          document,
-          verification,
-          storagePathname: blobUrl,
-          documentHash: hashDocumentBytes(buffer),
-        }),
-      });
+      const { data: row, error: saveError } = await db
+        .from("documents")
+        .insert({
+          user_id: userId,
+          ...readyDocumentInsert({
+            filename,
+            sizeBytes: buffer.byteLength,
+            document,
+            verification,
+            storagePathname: blobUrl,
+            documentHash: hashDocumentBytes(buffer),
+          }),
+        })
+        .select("id")
+        .single<{ id: string }>();
       if (saveError) console.error(`[inspect] request ${requestId} could not save the document:`, saveError.message);
-      saved = !saveError;
-      persistedFile = blobUrl !== null && saved;
+      documentId = row?.id ?? null;
+      persistedFile = blobUrl !== null && documentId !== null;
       await recordAuditEvent({ userId, eventType: "document_uploaded", metadata: { sizeBytes: buffer.byteLength, pageCount: document.pageCount } });
       await recordAuditEvent({ userId, eventType: "verification_completed", metadata: { verdict: verification.verdict, findingsCount: verification.findings.length } });
     }
@@ -147,7 +151,7 @@ export async function POST(request: Request) {
       processingTimeMs: document.processingTimeMs,
       pageCount: document.pageCount,
     });
-    return Response.json({ document, verification, saved, requestId });
+    return Response.json({ document, verification, saved: documentId !== null, documentId, requestId });
   } catch (err) {
     const error =
       err instanceof ProcessingFailure ? err.error : ({ code: "processing-failed", message: "Unexpected server error while processing the PDF." } as const);

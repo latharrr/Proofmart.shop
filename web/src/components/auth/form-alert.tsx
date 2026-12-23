@@ -1,12 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
-/**
- * A message that sits directly under (or above) the control it is about.
- * Drawn like a finding row: paper, a 3px edge in the verdict colour for the
- * state it reports (fail = something went wrong, clear = done), and nothing
- * else coloured.
- */
+/** A message that sits right by the control it is about. */
 export default function FormAlert({
   tone,
   id,
@@ -24,22 +19,16 @@ export default function FormAlert({
   children?: ReactNode;
 }) {
   return (
-    <div id={id} className="pm-auth-alert" data-tone={tone} role={tone === "error" ? "alert" : "status"}>
-      <p className="pm-auth-alert-title">
-        <span className="pm-auth-sr">{tone === "error" ? "Error: " : tone === "busy" ? "Busy: " : "Done: "}</span>
-        {title}
+    <div id={id} className="alert" data-tone={tone} role={tone === "error" ? "alert" : "status"}>
+      <p>
+        <b>{title}</b> {body}
       </p>
-      {body && <p className="pm-auth-alert-body">{body}</p>}
-      {(action || children) && (
-        <div className="pm-auth-alert-actions">
-          {action && (
-            <Link href={action.href} className="pm-inline-link pm-auth-alert-link">
-              {action.label}
-            </Link>
-          )}
-          {children}
-        </div>
+      {action && (
+        <Link href={action.href} className="textbtn">
+          {action.label}
+        </Link>
       )}
+      {children}
     </div>
   );
 }

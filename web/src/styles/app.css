@@ -1,0 +1,750 @@
+/* ── Forms ────────────────────────────────────────────── */
+
+.form {
+  display: grid;
+  gap: 22px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+.field > label {
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 56px;
+  padding: 3px 16px 0;
+  background: var(--paper);
+  border: 2px solid var(--ink);
+  border-radius: 0;
+  font-size: 1.12rem;
+}
+
+.field input:focus-visible {
+  outline-offset: 0;
+}
+
+.field input[aria-invalid] {
+  border-color: var(--mag-text);
+}
+
+.field input::placeholder {
+  color: var(--ink-2);
+}
+
+.field-password {
+  position: relative;
+}
+
+.field-password input {
+  padding-right: 78px;
+}
+
+.field-password button {
+  position: absolute;
+  inset: 2px 2px 2px auto;
+  padding: 3px 16px 0;
+  font-weight: 600;
+}
+
+.field-aside {
+  justify-self: start;
+}
+
+.alert {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 14px 16px 12px;
+  background: var(--ground);
+  line-height: 1.4;
+}
+
+.alert[data-tone="error"] {
+  background: var(--pink);
+}
+
+.or {
+  color: var(--ink-2);
+}
+
+/* ── Signing in ───────────────────────────────────────── */
+
+.auth {
+  display: grid;
+  min-height: calc(100svh - var(--bar));
+  background: var(--yellow);
+}
+
+.auth-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 480px);
+  grid-template-rows: auto auto;
+  gap: 44px clamp(40px, 8vw, 140px);
+  align-content: center;
+  width: 100%;
+  max-width: var(--page);
+  margin: auto;
+  padding: 48px var(--gutter) 88px;
+}
+
+.auth-say {
+  display: grid;
+  align-content: start;
+  gap: 28px;
+}
+
+.auth-say .t-2 {
+  font-size: clamp(3rem, 6.4vw, 6rem);
+}
+
+.auth-say .lede {
+  max-width: 32ch;
+}
+
+.auth-foot,
+.auth-sheet {
+  grid-column: 2;
+}
+
+/* The recount sheet squares up as the form gets filled in. */
+.auth-sheet {
+  --slip: 26px;
+  display: grid;
+  align-self: start;
+  gap: 24px;
+  margin-right: 26px;
+  padding: clamp(24px, 2.6vw, 38px);
+  background: var(--paper);
+  box-shadow: var(--slip) var(--slip) 0 var(--pink);
+  transition: box-shadow 0.5s var(--settle);
+}
+
+.auth-sheet:focus-within {
+  --slip: 15px;
+}
+
+.auth-sheet:has([data-main]:valid) {
+  --slip: 5px;
+}
+
+.auth-foot {
+  font-size: 1.1rem;
+}
+
+@media (max-width: 860px) {
+  .auth-in {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    padding-top: 36px;
+  }
+  .auth-foot,
+  .auth-sheet {
+    grid-column: 1;
+  }
+  .auth-say {
+    gap: 20px;
+  }
+  .auth-sheet {
+    --slip: 16px;
+    margin-right: 16px;
+  }
+}
+
+/* ── Signed-in pages ──────────────────────────────────── */
+
+.app {
+  display: grid;
+  align-content: start;
+  gap: clamp(32px, 3.4vw, 52px);
+  min-height: calc(100svh - var(--bar));
+  max-width: var(--page);
+  margin: auto;
+  padding: clamp(36px, 4.4vw, 64px) var(--gutter) 110px;
+}
+
+.app > * {
+  min-width: 0;
+}
+
+.app-head > div {
+  display: grid;
+  gap: 22px;
+}
+
+.app-head .lede {
+  max-width: 58ch;
+}
+
+/* An invitation to drop, thin once there are reports to read. */
+.drop-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  padding: 24px 26px 20px;
+  background: var(--yellow);
+  font-size: 1.16rem;
+  text-decoration: none;
+  box-shadow: 0 0 0 var(--pink);
+  transition: box-shadow 0.35s var(--settle);
+}
+
+.drop-line b {
+  font-weight: 700;
+}
+
+/* Touch screens have nothing to drop with. */
+@media (hover: none) {
+  .drop-line span {
+    display: none;
+  }
+}
+
+@media (hover: hover) {
+  .drop-line:hover {
+    box-shadow: 9px 9px 0 var(--pink);
+  }
+}
+
+.list {
+  border-bottom: 1px solid var(--line);
+}
+
+.list-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 14px 28px;
+  padding: 18px 0 16px;
+  border-top: 1px solid var(--line);
+}
+
+.list-row > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.list-tag {
+  width: 158px;
+}
+
+.list-link,
+.list-name {
+  font-weight: 600;
+  font-size: 1.16rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+code.list-name {
+  font: 500 0.98rem/1.4 var(--code);
+}
+
+.list-link {
+  text-decoration: none;
+}
+
+/* The whole row opens the report; its buttons sit above that. */
+.list-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.list-link:focus-visible {
+  outline: none;
+}
+
+.list-link:focus-visible::after {
+  outline: 3px solid var(--blue);
+}
+
+.list-row form {
+  position: relative;
+}
+
+.list-row .textbtn {
+  padding: 10px 0;
+}
+
+@media (hover: hover) {
+  .list-row:has(.list-link):hover {
+    background: var(--ground);
+    box-shadow:
+      -16px 0 var(--ground),
+      16px 0 var(--ground);
+  }
+}
+
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+}
+
+.notice,
+.empty {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: clamp(26px, 3vw, 44px);
+  background: var(--ground);
+}
+
+.notice .t-3,
+.empty .t-3 {
+  line-height: 1.12;
+}
+
+.empty {
+  gap: 26px;
+  align-content: center;
+  min-height: 380px;
+  margin: 0 22px 22px 0;
+  background: var(--yellow);
+  box-shadow: 22px 22px 0 var(--pink);
+}
+
+.empty .t-3 {
+  max-width: 17em;
+  font-size: clamp(1.9rem, 3.4vw, 3.1rem);
+}
+
+.maker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+}
+
+.maker .field {
+  flex: 0 1 460px;
+}
+
+.maker > a {
+  align-self: center;
+}
+
+.maker .alert {
+  flex-basis: 100%;
+}
+
+.secret {
+  display: grid;
+  justify-items: start;
+  gap: 20px;
+  padding: clamp(24px, 2.6vw, 38px);
+  background: var(--yellow);
+}
+
+.secret > p {
+  max-width: 62ch;
+}
+
+.secret h2:focus-visible {
+  outline: none;
+}
+
+.secret-value {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 24px;
+  width: 100%;
+  padding: 16px 18px 14px;
+  background: var(--paper);
+}
+
+.secret-value code {
+  font-size: 1rem;
+  overflow-wrap: anywhere;
+}
+
+.deliveries {
+  margin-top: 10px;
+}
+
+.deliveries ul {
+  display: grid;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.deliveries li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 20px;
+  font-size: 0.98rem;
+}
+
+.deliveries li > b {
+  min-width: 12em;
+  font-weight: 600;
+}
+
+.deliveries [data-bad] > b {
+  color: var(--mag-text);
+}
+
+.guide {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(0, 7fr);
+  gap: 28px clamp(32px, 5vw, 88px);
+  padding-top: clamp(32px, 3.4vw, 52px);
+  border-top: 2px solid var(--ink);
+}
+
+.guide > div:first-child {
+  display: grid;
+  align-content: start;
+  gap: 18px;
+}
+
+.code {
+  position: relative;
+  min-width: 0;
+}
+
+.code .textbtn {
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  padding: 8px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.code pre {
+  padding-top: 52px;
+}
+
+.code :focus-visible {
+  outline-color: var(--yellow);
+  outline-offset: -3px;
+}
+
+/* Calls used this month. */
+.usage {
+  display: grid;
+  gap: 20px;
+}
+
+.usage progress {
+  appearance: none;
+  width: 100%;
+  height: 56px;
+  border: 0;
+  background: var(--ground);
+}
+
+.usage progress::-webkit-progress-bar {
+  background: var(--ground);
+}
+
+.usage progress::-webkit-progress-value {
+  background: var(--blue);
+}
+
+.usage progress::-moz-progress-bar {
+  background: var(--blue);
+}
+
+.usage[data-state="out"] progress::-webkit-progress-value {
+  background: var(--mag);
+}
+
+.usage[data-state="out"] progress::-moz-progress-bar {
+  background: var(--mag);
+}
+
+.upgrade {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 32px clamp(32px, 5vw, 88px);
+  padding: clamp(28px, 4vw, 60px);
+  background: var(--yellow);
+}
+
+.upgrade > div {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 26px;
+}
+
+.upgrade .alert {
+  background: var(--paper);
+}
+
+@media (max-width: 860px) {
+  .guide,
+  .upgrade {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .list-row {
+    flex-wrap: wrap;
+  }
+  .list-row > div {
+    flex-basis: 100%;
+  }
+  .list-row > form:last-child {
+    margin-left: auto;
+  }
+  .list-tag {
+    width: 100%;
+  }
+  .maker .field,
+  .maker .btn {
+    flex: 1 1 100%;
+  }
+  .empty {
+    margin-right: 12px;
+    box-shadow: 12px 12px 0 var(--pink);
+  }
+}
+
+/* ── Pages to read ────────────────────────────────────── */
+
+.read-head {
+  background: var(--yellow);
+}
+
+.read-head > div {
+  display: grid;
+  gap: 32px;
+  max-width: var(--page);
+  margin: auto;
+  padding: clamp(44px, 6vw, 92px) var(--gutter) clamp(48px, 6vw, 92px);
+}
+
+.read-head h1 {
+  max-width: 9em;
+}
+
+.read-head .lede {
+  display: grid;
+  gap: 14px;
+  max-width: 54ch;
+}
+
+.read-head .btn {
+  margin-top: 12px;
+}
+
+.read {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 860px);
+  gap: clamp(40px, 7vw, 120px);
+  max-width: var(--page);
+  margin: auto;
+  padding: clamp(48px, 5vw, 80px) var(--gutter) 130px;
+}
+
+.read > nav {
+  position: sticky;
+  top: calc(var(--bar) + 28px);
+  align-self: start;
+}
+
+.read > nav a {
+  display: block;
+  padding: 7px 0;
+  line-height: 1.3;
+  text-decoration: none;
+}
+
+@media (hover: hover) {
+  .read > nav a:hover {
+    text-decoration: underline;
+    text-decoration-color: var(--mag);
+    text-decoration-thickness: 2px;
+  }
+}
+
+.prose,
+.prose section {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+
+.prose {
+  gap: clamp(56px, 5.4vw, 84px);
+}
+
+.prose section > :is(p, ul) {
+  max-width: 66ch;
+  font-size: 1.1rem;
+}
+
+.prose h2 {
+  margin-bottom: 4px;
+}
+
+.prose ul {
+  display: grid;
+  gap: 12px;
+}
+
+.prose li {
+  position: relative;
+  padding-left: 24px;
+}
+
+.prose li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.58em;
+  width: 9px;
+  height: 9px;
+  background: var(--mag);
+}
+
+.prose code {
+  overflow-wrap: anywhere;
+}
+
+.prose :not(pre) > code {
+  padding: 2px 5px 1px;
+  background: var(--ground);
+}
+
+.callout {
+  display: grid;
+  gap: 14px;
+  padding: 24px 26px 20px;
+  background: var(--yellow);
+  font-size: 1.1rem;
+}
+
+.table {
+  overflow-x: auto;
+}
+
+.table table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table :is(th, td) {
+  padding: 13px 24px 11px 0;
+  border-top: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  line-height: 1.4;
+}
+
+.table tbody th {
+  min-width: 9em;
+  max-width: 19em;
+  font-weight: 600;
+}
+
+.table thead th {
+  border: 0;
+  font-weight: 500;
+  color: var(--ink-2);
+}
+
+@media (max-width: 860px) {
+  .read {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .read > nav {
+    position: static;
+  }
+  .read > nav ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 20px;
+  }
+  .read > nav a {
+    padding: 9px 0;
+    text-decoration: underline;
+  }
+  .table thead {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+  .table tr {
+    display: grid;
+    gap: 4px;
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .table :is(th, td) {
+    padding: 0;
+    border: 0;
+  }
+}
+
+/* ── Nothing here ─────────────────────────────────────── */
+
+.lost {
+  display: grid;
+  grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+  gap: 48px clamp(32px, 6vw, 100px);
+  align-items: center;
+  min-height: calc(100svh - var(--bar));
+  padding: 48px max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter))) 90px;
+  background: var(--yellow);
+}
+
+.lost > div:first-child {
+  display: grid;
+  justify-items: start;
+  gap: 34px;
+}
+
+.lost .lede {
+  max-width: 38ch;
+}
+
+.lost-sheet {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 17 / 21;
+  background: var(--paper);
+  color: var(--blue);
+  font: 700 clamp(5rem, 11vw, 10rem) / 1 var(--doc);
+  letter-spacing: -0.04em;
+}
+
+.lost-sheet::after {
+  content: "404";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: var(--pink);
+  color: var(--mag);
+  mix-blend-mode: multiply;
+  translate: 9% 7%;
+  animation: hunt-sheet 2.4s ease-in-out infinite alternate;
+}
+
+@keyframes hunt-sheet {
+  from {
+    translate: 9% 7%;
+  }
+  to {
+    translate: 2.5% 2%;
+  }
+}
+
+@media (max-width: 860px) {
+  .lost {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+  }
+  .lost-sheet {
+    width: 62%;
+  }
+}

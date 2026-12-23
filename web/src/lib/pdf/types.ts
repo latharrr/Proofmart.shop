@@ -105,39 +105,8 @@ export interface ProcessingError {
 }
 
 // ---------------------------------------------------------------------------
-// Evidence Rail contract — what the rail actually renders, regardless of
-// whether the data came from the bundled sample or a real upload.
-// ---------------------------------------------------------------------------
-
-export type RailVerdict = "FAIL" | "REVIEW" | "CLEAR" | "INCONCLUSIVE";
-
-/** One row in the rail's findings panel — a verification finding (sample) or an extracted fact (live), normalized to the same shape. */
-export interface RailFinding {
-  id: string;
-  verdict: RailVerdict;
-  marker: string;
-  addr1: string;
-  addr2: string;
-  explanation: string;
-  arithmetic: string | null;
-  rect: PdfRect | null;
-  /** Distinguishes an unverified extracted fact from an actual forensic verification finding. */
-  origin: "extracted-fact" | "verification-finding";
-}
-
-export interface RailDocument {
-  filename: string;
-  sizeBytes: number;
-  page: number;
-  pageCount: number;
-  pageWidthPt: number;
-  pageHeightPt: number;
-  verdict: RailVerdict;
-}
-
-// ---------------------------------------------------------------------------
 // Processing abstraction — lets a real OCR/verification engine be plugged
-// in later without touching the rail or the upload flow.
+// in later without touching the report or the upload flow.
 // ---------------------------------------------------------------------------
 
 export interface DocumentProcessor {

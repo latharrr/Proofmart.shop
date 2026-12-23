@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import RollPill from "@/components/motion/roll-pill";
 
 declare global {
   interface Window {
@@ -48,17 +47,17 @@ export default function CreateCheckoutButton() {
     try {
       const [res, scriptOk] = await Promise.all([fetch("/api/billing/checkout", { method: "POST" }), loadRazorpayScript()]);
       if (!scriptOk) {
-        setError("Could not load the payment widget. Check your connection and try again.");
+        setError("We couldn’t open the payment window. Check your connection and try again.");
         return;
       }
       if (!res.ok) {
         const body = await res.json().catch(() => null);
-        setError(body?.error ?? "Could not start checkout.");
+        setError(body?.error ?? "We couldn’t start the payment. Nothing was charged. Try again in a moment.");
         return;
       }
       const order = await res.json();
       if (!window.Razorpay) {
-        setError("Payment widget unavailable.");
+        setError("We couldn’t open the payment window. Try again in a moment.");
         return;
       }
       const rzp = new window.Razorpay({
@@ -69,12 +68,12 @@ export default function CreateCheckoutButton() {
         description: `${order.planName} plan`,
         order_id: order.orderId,
         prefill: order.prefill,
-        theme: { color: "#2b2e3a" },
+        theme: { color: "#1b1147" },
         handler: () => setStarted(true),
       });
       rzp.open();
     } catch {
-      setError("Could not start checkout.");
+      setError("We couldn’t start the payment. Nothing was charged. Try again in a moment.");
     } finally {
       setPending(false);
     }
@@ -82,22 +81,22 @@ export default function CreateCheckoutButton() {
 
   if (started) {
     return (
-      <p className="pm-acct-checkout-done" role="status">
-        Payment received. Your plan switches to Pro within a few seconds; refresh this page to see it.
+      <p className="alert" role="status">
+        Payment received. Pro switches on within a few seconds. Reload this page to see it.
       </p>
     );
   }
 
   return (
-    <div className="pm-acct-checkout">
-      <RollPill variant="paper" dot pending={pending} pendingLabel="Opening checkout" onClick={startCheckout}>
-        Upgrade to Pro
-      </RollPill>
+    <>
+      <button type="button" className="btn" disabled={pending} onClick={startCheckout}>
+        {pending ? "Opening checkout" : "Upgrade to Pro"}
+      </button>
       {error && (
-        <p role="alert" className="pm-acct-error">
+        <p role="alert" className="alert" data-tone="error">
           {error}
         </p>
       )}
-    </div>
+    </>
   );
 }

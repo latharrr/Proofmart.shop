@@ -1,0 +1,847 @@
+/* ── Hero ─────────────────────────────────────────────── */
+
+.hero {
+  /* How far below the statement the hero runs; the recount sheet fills it and becomes the next section. */
+  --fall: 84px;
+  background: var(--yellow);
+}
+
+.hero-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) clamp(300px, 27vw, 400px);
+  column-gap: clamp(36px, 4.6vw, 76px);
+  max-width: var(--page);
+  margin: auto;
+  padding: clamp(28px, 3.4vw, 52px) var(--gutter) var(--fall);
+}
+
+.hero h1 {
+  grid-column: 1 / -1;
+  max-width: 11em;
+  margin-bottom: clamp(30px, 3.6vw, 54px);
+}
+
+/* The answer is printed from two plates. "No." is out of register, "Yes." is in. */
+.answer {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  color: transparent;
+}
+
+.answer::before,
+.answer::after {
+  content: attr(data-word);
+  content: attr(data-word) / "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  mix-blend-mode: multiply;
+  transition: translate 0.6s var(--settle);
+}
+
+.answer::before {
+  color: var(--blue);
+  translate: -0.04em -0.03em;
+}
+
+.answer::after {
+  color: #ff4d92;
+  translate: 0.04em 0.03em;
+}
+
+.answer[data-ok]::before,
+.answer[data-ok]::after {
+  translate: none;
+}
+
+/* ── The statement and the sheet over it ──────────────── */
+
+.stage {
+  --row: 40px;
+  --cols: 32px;
+  --head: 88px;
+  --pad: 28px;
+  --bal: 132px;
+  --over: 118px;
+  position: relative;
+  isolation: isolate;
+  margin-right: var(--over);
+  font: 14px/1.2 var(--doc);
+}
+
+.sheet {
+  padding: 0 var(--pad) 22px;
+  background: var(--paper);
+  color: var(--blue);
+}
+
+.sheet-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  height: var(--head);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.sheet-head p:last-child {
+  text-align: right;
+}
+
+.sheet-head b {
+  display: block;
+  font-size: 16px;
+}
+
+.sheet table {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+}
+
+.sheet th,
+.sheet td {
+  height: var(--row);
+  padding: 0;
+  text-align: left;
+  font-weight: 400;
+  white-space: nowrap;
+  overflow: visible;
+}
+
+.sheet th {
+  height: var(--cols);
+  font-size: 11.5px;
+  font-weight: 700;
+  vertical-align: middle;
+}
+
+.sheet tbody tr {
+  box-shadow: inset 0 1px #2a3bff33;
+}
+
+.sheet :is(th, td):nth-child(1) {
+  width: 64px;
+}
+
+.sheet :is(th, td):nth-child(3),
+.sheet :is(th, td):nth-child(4) {
+  width: 104px;
+  text-align: right;
+}
+
+.sheet :is(th, td):nth-child(5) {
+  width: var(--bal);
+  text-align: right;
+}
+
+.sheet td:nth-child(2) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.num {
+  height: 26px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  cursor: ew-resize;
+  touch-action: pan-y;
+  outline: 1.5px dashed transparent;
+  outline-offset: 2px;
+}
+
+.num:focus {
+  outline: 2px solid var(--blue);
+  cursor: text;
+}
+
+@media (hover: hover) {
+  .num:hover:not(:focus) {
+    outline-color: var(--blue);
+  }
+}
+
+:root[data-dragging],
+:root[data-dragging] * {
+  cursor: ew-resize !important;
+  user-select: none;
+}
+
+.film {
+  position: absolute;
+  top: var(--head);
+  right: calc(var(--over) * -1);
+  bottom: calc(var(--fall) * -1);
+  width: calc(var(--bal) + var(--pad) + var(--over) - 20px);
+  background: var(--pink);
+  color: var(--mag-text);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.film p {
+  height: var(--cols);
+  padding-right: var(--pad);
+  line-height: var(--cols);
+  text-align: right;
+  font-size: 11.5px;
+  font-weight: 700;
+}
+
+.film span {
+  position: absolute;
+  top: calc(var(--cols) + var(--i) * var(--row));
+  right: calc(var(--over) + var(--pad));
+  line-height: var(--row);
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.6s var(--settle);
+  transition-delay: calc(var(--i) * 24ms);
+}
+
+.film span[data-off] {
+  transform: translateX(var(--over));
+}
+
+.film span[data-first] {
+  font-weight: 700;
+}
+
+.hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 24px;
+}
+
+.hero-why {
+  min-height: 4.1em;
+  font-size: clamp(1.4rem, 1.95vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.018em;
+}
+
+.hero-why .textbtn {
+  font-weight: 700;
+  color: var(--blue);
+}
+
+.hero-hint {
+  position: absolute;
+  left: 0;
+  top: calc(100% + 18px);
+  font: 500 1.03rem/1.3 var(--font);
+}
+
+.num[data-bait] {
+  outline-color: var(--mag);
+}
+
+.bait {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 26px;
+  margin-right: -12px;
+  padding: 2px 9px 0 10px;
+  background: var(--ink);
+  color: #fff;
+  font: 600 14px/1 var(--font);
+  pointer-events: none;
+}
+
+.bait svg {
+  animation: bait 2.6s 1.6s ease-in-out 3;
+}
+
+@keyframes bait {
+  12% {
+    translate: 4px 0;
+  }
+  28% {
+    translate: -4px 0;
+  }
+  42%,
+  100% {
+    translate: 0 0;
+  }
+}
+
+.thin {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .hero-in {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero-hint {
+    position: static;
+    margin-top: 18px;
+  }
+  .hero-side {
+    margin-top: 40px;
+    max-width: 620px;
+  }
+  .hero-why {
+    min-height: 0;
+  }
+  .film {
+    bottom: -20px;
+  }
+}
+
+/* On a phone the page runs off the left edge, and the two amount columns share one. */
+@media (max-width: 860px) {
+  .hero {
+    --fall: 56px;
+  }
+  .hero-in {
+    display: flex;
+    flex-direction: column;
+    padding-top: 26px;
+  }
+  .hero h1 {
+    margin-bottom: 30px;
+  }
+  .stage {
+    --row: 38px;
+    --head: 66px;
+    --pad: 12px;
+    --bal: 78px;
+    --over: 76px;
+    margin: 0 calc(var(--over) - var(--gutter)) 0 calc(var(--gutter) * -1);
+    font-size: 12.5px;
+  }
+  .sheet {
+    padding: 0 var(--pad) 10px var(--gutter);
+  }
+  .sheet-head {
+    font-size: 11px;
+  }
+  .sheet-head b {
+    font-size: 14px;
+  }
+  .sheet table,
+  .sheet thead,
+  .sheet tbody {
+    display: block;
+  }
+  .sheet tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 84px var(--bal);
+    align-items: center;
+  }
+  .sheet :is(th, td) {
+    display: block;
+    height: auto;
+    width: auto !important;
+    grid-row: 1;
+  }
+  .sheet thead tr {
+    height: var(--cols);
+  }
+  .sheet tbody tr {
+    height: var(--row);
+  }
+  .sheet :is(th, td):nth-child(1),
+  .sheet th:nth-child(3),
+  .sheet tbody tr:nth-child(n + 7),
+  .film span:nth-of-type(n + 7),
+  .bait,
+  .wide {
+    display: none;
+  }
+  .sheet :is(th, td):nth-child(3),
+  .sheet :is(th, td):nth-child(4) {
+    grid-column: 2;
+  }
+  .sheet td:nth-child(3):has(input)::before,
+  .sheet td:nth-child(4):has(input)::before {
+    content: "+";
+    margin-right: 4px;
+  }
+  .sheet td:nth-child(3):has(input)::before {
+    content: "\2212";
+  }
+  .thin {
+    display: inline;
+  }
+  .film {
+    width: calc(var(--bal) + var(--pad) + var(--over) - 6px);
+  }
+  .film,
+  .film p,
+  .film span {
+    --pad: 12px;
+  }
+  .hero-hint {
+    margin-top: 14px;
+    padding-left: var(--gutter);
+    max-width: 24ch;
+  }
+  .hero-side {
+    margin-top: 34px;
+    gap: 20px;
+  }
+  .hero-side .btn {
+    width: 100%;
+  }
+}
+
+/* ── The three questions ──────────────────────────────── */
+
+.q {
+  background: var(--pink);
+}
+
+.q[data-tone="blue"] {
+  background: var(--blue);
+  color: #fff;
+}
+
+.q[data-tone="paper"] {
+  background: var(--ground);
+}
+
+.q-in {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(40px, 6vw, 104px);
+  align-items: center;
+  max-width: var(--page);
+  min-height: calc(100svh - var(--bar));
+  margin: auto;
+  padding: clamp(56px, 7vw, 96px) var(--gutter);
+}
+
+.q-text dl {
+  display: grid;
+  gap: 24px;
+  margin: clamp(32px, 3.4vw, 48px) 0 32px;
+}
+
+.q-text dt {
+  font-weight: 700;
+  font-size: 1.32rem;
+  letter-spacing: -0.012em;
+}
+
+.q-text dd {
+  max-width: 40ch;
+  margin-top: 4px;
+  font-size: 1.12rem;
+  line-height: 1.42;
+}
+
+.q-verdict {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-weight: 600;
+  font-size: 1.12rem;
+}
+
+/* Later panels cover earlier ones, sheet on sheet, whenever a whole panel fits on screen. */
+@media (min-width: 1101px) and (min-height: 700px) {
+  .q {
+    position: sticky;
+    top: var(--bar);
+  }
+}
+
+.q .stage {
+  --row: 44px;
+  --head: 0px;
+  --cols: 0px;
+  --bal: 112px;
+  --over: 104px;
+  font-size: 14.5px;
+}
+
+.q .sheet :is(th, td):nth-child(3),
+.q .sheet :is(th, td):nth-child(4) {
+  width: 88px;
+}
+
+.q .sheet {
+  padding-bottom: 0;
+}
+
+.q .sheet :is(th, td):nth-child(1) {
+  width: 68px;
+}
+
+.q .sheet tr:first-child {
+  box-shadow: none;
+}
+
+.q .sheet td {
+  font-variant-numeric: tabular-nums;
+}
+
+.film span {
+  transition-property: transform, opacity;
+}
+
+[data-wait] .film span[data-off] {
+  transform: none;
+}
+
+/* Page turn: one page's last rows, the next page's first. */
+.turn {
+  --edge: 24px;
+  --foot: 46px;
+  --gap: 18px;
+}
+
+.turn .sheet {
+  padding-top: var(--edge);
+}
+
+.turn .sheet p {
+  display: flex;
+  align-items: center;
+  height: var(--foot);
+  font-size: 12px;
+}
+
+.turn .sheet + .sheet {
+  margin-top: var(--gap);
+}
+
+.turn .film {
+  inset-block: -32px;
+  background: #ff9dc0;
+}
+
+.turn .film span {
+  top: calc(32px + var(--edge) + var(--i) * var(--row));
+}
+
+.turn .film span[data-page="3"] {
+  top: calc(32px + var(--edge) * 2 + var(--foot) + var(--gap) + var(--i) * var(--row));
+}
+
+/* Rows we'd ask a person about get a yellow flag stuck across them. */
+.flags,
+.scan {
+  --over: 40px !important;
+}
+
+.flags .sheet + .sheet,
+.scan .sheet + .sheet {
+  margin-top: 28px;
+}
+
+.flags .sheet {
+  position: relative;
+  padding-block: 14px;
+}
+
+[data-flag] td {
+  position: relative;
+  color: var(--ink);
+}
+
+[data-flag] td:first-child::before {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: 5px auto 5px calc(var(--pad) * -1);
+  width: calc(100cqw + var(--pad) * 2 + 26px);
+  background: var(--yellow);
+  mix-blend-mode: multiply;
+  transform-origin: left;
+  transition: scale 0.6s var(--out);
+}
+
+.q .sheet {
+  container-type: inline-size;
+}
+
+[data-wait] [data-flag] td:first-child::before {
+  scale: 0 1;
+}
+
+/* From the row that's out of place, to the gap it belongs in. */
+.belongs {
+  position: absolute;
+  right: -92px;
+  top: calc(14px + var(--row) - 14px);
+  height: calc(var(--row) * 2.5 + 28px);
+  fill: none;
+  stroke: var(--yellow);
+  stroke-width: 4;
+}
+
+.flags tr:has(+ tr + tr[data-flag]):nth-child(2) {
+  box-shadow: inset 0 4px var(--yellow);
+}
+
+.belongs path {
+  stroke-dasharray: 1;
+  transition: stroke-dashoffset 0.7s 0.45s var(--out);
+}
+
+[data-wait] .belongs path {
+  stroke-dashoffset: 1;
+}
+
+/* A photocopy: crooked, soft and grey. */
+.scan [data-scan] {
+  rotate: -1.6deg;
+}
+
+.scan [data-scan] table {
+  color: #57546f;
+  filter: blur(0.8px);
+}
+
+.scan [data-scan] {
+  background: linear-gradient(100deg, #cfccd8, #e3e1e9 12% 82%, #d2cfda);
+}
+
+.scan [data-scan]::after {
+  content: "Scanned page";
+  position: absolute;
+  right: -26px;
+  top: 18px;
+  padding: 9px 14px 6px;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 600 15px/1.1 var(--font);
+}
+
+/* ── What you get ─────────────────────────────────────── */
+
+.get,
+.limits-in,
+.pricing,
+.code-strip,
+.last {
+  max-width: var(--page);
+  margin: auto;
+  padding: clamp(80px, 10vw, 152px) var(--gutter);
+}
+
+.get {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: clamp(40px, 7vw, 120px);
+  align-items: center;
+}
+
+.get-slip {
+  display: grid;
+  justify-items: start;
+  gap: 22px;
+  padding: clamp(24px, 2.6vw, 38px);
+  background: var(--yellow);
+  box-shadow: 14px 14px 0 var(--pink), 28px 28px 0 var(--blue);
+  margin: 0 28px 28px 0;
+}
+
+.get-slip .t-3 {
+  margin-block: 6px;
+  line-height: 1.1;
+}
+
+.get-slip .sum {
+  width: 100%;
+}
+
+.get-text {
+  display: grid;
+  justify-items: start;
+  gap: 30px;
+}
+
+/* ── Limits ───────────────────────────────────────────── */
+
+.limits {
+  background: var(--ink);
+  color: #fff;
+}
+
+.limits-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 104px);
+}
+
+.limits-in > div {
+  display: grid;
+  gap: 34px;
+}
+
+.limits .ticks li::before {
+  content: "≠";
+  color: var(--pink);
+}
+
+/* ── Pricing ──────────────────────────────────────────── */
+
+.plans {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: clamp(40px, 5vw, 72px);
+}
+
+.plans article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 28px 28px 30px;
+  background: var(--ground);
+}
+
+.plans article:first-child {
+  background: var(--yellow);
+}
+
+.plans h3 {
+  font-size: 1.32rem;
+  letter-spacing: -0.012em;
+}
+
+.price {
+  font-weight: 800;
+  font-size: clamp(3.6rem, 6.2vw, 5.6rem);
+  line-height: 0.9;
+  letter-spacing: -0.04em;
+}
+
+.price small {
+  font-weight: 600;
+  font-size: 1.3rem;
+  letter-spacing: -0.01em;
+}
+
+.plans article > p:not(.price) {
+  max-width: 32ch;
+  font-size: 1.1rem;
+  line-height: 1.42;
+}
+
+.plans .btn {
+  margin-top: auto;
+}
+
+/* ── From your code ───────────────────────────────────── */
+
+.code-strip {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(36px, 6vw, 104px);
+  align-items: center;
+  padding-top: 0;
+}
+
+.code-strip > div {
+  display: grid;
+  justify-items: start;
+  gap: 28px;
+}
+
+pre {
+  overflow-x: auto;
+  padding: 28px;
+  background: var(--ink);
+  color: #fff;
+  font: 14.5px/1.62 var(--code);
+  tab-size: 2;
+}
+
+pre code {
+  font: inherit;
+}
+
+pre span {
+  color: #c6c0e6;
+}
+
+pre mark {
+  background: none;
+  color: var(--yellow);
+}
+
+/* ── Last call ────────────────────────────────────────── */
+
+.last {
+  display: grid;
+  justify-items: start;
+  gap: 40px;
+}
+
+.last-band {
+  background: var(--yellow);
+}
+
+@media (max-width: 1100px) {
+  .q-in,
+  .get,
+  .limits-in,
+  .code-strip {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+  .plans {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .plans .btn {
+    margin-top: 8px;
+  }
+}
+
+@media (max-width: 860px) {
+  .q .stage {
+    --row: 40px;
+    --bal: 74px;
+    margin-inline: calc(var(--gutter) * -1) calc(var(--over) - var(--gutter));
+    font-size: 12.5px;
+  }
+  .q .sheet tbody tr {
+    grid-template-columns: 48px minmax(0, 1fr) 74px var(--bal);
+  }
+  .q .sheet td:nth-child(1) {
+    display: block;
+  }
+  .q .sheet td:is(:nth-child(3), :nth-child(4)) {
+    grid-column: 3;
+  }
+  .q .sheet td:nth-child(5) {
+    grid-column: 4;
+  }
+  .q .sheet td:nth-child(3):not(:empty)::before {
+    content: "\2212";
+  }
+  .q .sheet td:nth-child(4):not(:empty)::before {
+    content: "+";
+  }
+  .turn {
+    --over: 78px !important;
+  }
+  .turn .sheet td:nth-child(2),
+  .belongs {
+    display: none;
+  }
+  .q [data-flag] {
+    position: relative;
+  }
+  .q [data-flag] td {
+    position: static;
+  }
+  [data-flag] td:first-child::before {
+    left: calc(var(--gutter) * -1);
+    width: calc(100cqw + var(--gutter) + var(--pad) + 22px);
+  }
+}

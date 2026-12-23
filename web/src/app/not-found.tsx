@@ -1,43 +1,30 @@
-import Topbar from "@/components/home/topbar";
-import SiteFooter from "@/components/home/site-footer";
-import RequestedPath from "@/components/account/requested-path";
-import NotFoundAuth from "@/components/account/not-found-auth";
+import Link from "next/link";
+import AccountOrHome from "@/components/site/account-or-home";
+import Bar from "@/components/site/bar";
 
+export const metadata = { title: "Page not found · ProofMart" };
+
+// Stays sync with no session read: an async getClaims here made the shared
+// not-found boundary dynamic and opted every route out of static rendering.
 export default function NotFound() {
-  // Intentionally sync with no session read: an async getClaims here made
-  // the shared not-found boundary dynamic and silently opted every route
-  // out of static prerendering. The signed-in/out swap lives in
-  // NotFoundAuth on the client.
   return (
-    <div className="pm-page">
-      <Topbar />
-      <main id="main">
-        <section className="pm-wrap pm-nf" aria-labelledby="pm-nf-title">
-          <div className="pm-nf-text">
-            <p className="pm-index">
-              <span className="pm-index-n">[404]</span>
-              <span className="pm-index-dash" aria-hidden="true">
-                —
-              </span>
-              <span className="pm-index-label">Not found</span>
-              <span className="pm-index-leader" aria-hidden="true" />
-              <span className="pm-index-meta">proofmart.shop</span>
-            </p>
-            {/* A missing page is not a verdict about anyone's document, so
-                nothing here takes a verdict colour. */}
-            <h1 id="pm-nf-title" className="pm-nf-title">
-              Page not found.
-            </h1>
-            <div>
-              <p className="pm-h-lead pm-nf-lead">
-                Nothing is published at <RequestedPath />. The link may be mistyped or out of date. Everything else on ProofMart is working normally.
-              </p>
-              <NotFoundAuth />
-            </div>
+    <>
+      <Bar cta={false} />
+      <main id="main" className="lost">
+        <div>
+          <h1 className="t-1">This page doesn’t add up.</h1>
+          <p className="lede">There’s nothing at this address. The link may be mistyped, or the report may have been deleted.</p>
+          <div className="row">
+            <Link href="/check" className="btn">
+              Check a statement
+            </Link>
+            <AccountOrHome />
           </div>
-        </section>
+        </div>
+        <div className="lost-sheet" aria-hidden="true">
+          <span>404</span>
+        </div>
       </main>
-      <SiteFooter />
-    </div>
+    </>
   );
 }

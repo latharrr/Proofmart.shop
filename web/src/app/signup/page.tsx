@@ -1,19 +1,19 @@
 import Link from "next/link";
-import AuthShell, { CrossLink, OrDivider } from "@/components/auth/auth-shell";
-import { BenefitList } from "@/components/auth/auth-stage";
-import GoogleMark from "@/components/auth/google-mark";
-import FormAlert from "@/components/auth/form-alert";
-import { EmailField, PasswordField, SubmitButton } from "@/components/auth/fields";
+import AuthPage from "@/components/auth/auth-page";
 import { resendNotice, signupError } from "@/components/auth/auth-errors";
+import { EmailField, PasswordField, SubmitButton } from "@/components/auth/fields";
+import FormAlert from "@/components/auth/form-alert";
+import GoogleForm from "@/components/auth/google-form";
+import { PLANS } from "@/lib/billing/plans";
 import { resendConfirmation, signup } from "./actions";
-import { signInWithGoogle } from "@/app/login/actions";
+
+export const metadata = { title: "Create an account · ProofMart" };
 
 const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v);
 
-const benefitsBand = (
+const signIn = (
   <>
-    <p className="pm-t-label pm-auth-band-kicker">Free plan · ₹0 a month · no card</p>
-    <BenefitList className="pm-auth-benefits-band" />
+    Already have an account? <Link href="/login">Sign in</Link>
   </>
 );
 
@@ -25,103 +25,53 @@ export default async function SignupPage({
   const params = await searchParams;
 
   if (one(params["check-email"])) {
-    const notice = resendNotice(one(params.resend));
+    const resend = one(params.resend);
+    const notice = resendNotice(resend);
     return (
-      <AuthShell
-        eyebrow="One step left"
-        title="Check your inbox"
-        subtitle="We’ve emailed you a confirmation link. Open it in this browser and you’ll land in ProofMart, signed in."
-        switchTo={{ label: "Sign in", href: "/login" }}
-        stage={{ variant: "stack", verdict: "CLEAR", label: "What you get", band: benefitsBand }}
-        footer={<CrossLink prompt="Already confirmed?" label="Sign in" href="/login" />}
-      >
-        {!notice && (
-          <FormAlert
-            tone="success"
-            title="Account created. Confirm your email to finish."
-            body="Nothing within a minute? Check spam or promotions, or send it again below."
-          />
-        )}
-
-        <form action={resendConfirmation} className="pm-auth-form pm-auth-panel">
-          <p className="pm-t-label pm-auth-panel-title">Didn’t get it, or the link expired?</p>
+      <AuthPage title="Check your inbox" lede="We’ve emailed you a link. Open it in this browser and you’ll be signed in." foot={signIn}>
+        <form action={resendConfirmation} className="form" data-main>
+          <p>
+            <b>Nothing after a minute?</b> Look in spam or promotions, or send it again.
+          </p>
           <EmailField
             restore
             label="Email you signed up with"
-            invalid={one(params.resend) === "missing" || one(params.resend) === "error"}
+            invalid={resend === "missing" || resend === "error"}
             describedBy={notice ? "resend-notice" : undefined}
-            error={notice && <FormAlert id="resend-notice" tone={notice.tone} title={notice.title} body={notice.body} />}
+            error={notice && <FormAlert id="resend-notice" {...notice} />}
           />
-          <SubmitButton variant="secondary" pendingLabel="Sending">
-            Resend confirmation email
-          </SubmitButton>
+          <SubmitButton pendingLabel="Sending">Send the link again</SubmitButton>
         </form>
-
-        <p className="pm-t-body pm-auth-note">
-          Typed the wrong address?{" "}
-          <Link href="/signup" className="pm-inline-link">
-            Start again
-          </Link>
+        <p className="note">
+          Typed the wrong address? <Link href="/signup">Start again</Link>
         </p>
-      </AuthShell>
+      </AuthPage>
     );
   }
 
   const error = one(params.error);
   // The query text is only matched against known causes, never printed.
   const err = error ? signupError(error) : null;
-  const alert = (id: string) => err && <FormAlert id={id} tone="error" title={err.title} body={err.body} action={err.action} />;
+  const at = (field: string) => err?.field === field && <FormAlert id="signup-error" tone="error" title={err.title} body={err.body} action={err.action} />;
+  const props = (field: string) => ({ invalid: err?.field === field, describedBy: err?.field === field ? "signup-error" : undefined, autoFocus: err?.field === field, error: at(field) });
 
   return (
-    <AuthShell
-      eyebrow="Free to start"
-      title="Sign up"
-      subtitle="50 verify calls a month on the free plan. No card, one confirmation email."
-      switchTo={{ label: "Sign in", href: "/login" }}
-      stage={{ variant: "stack", verdict: "FAIL", label: "What you get", band: benefitsBand }}
-      footer={<CrossLink prompt="Already have an account?" label="Sign in" href="/login" />}
+    <AuthPage
+      title="Keep every report"
+      lede={`A free account saves each check with a signed PDF for the loan file, and gives you ${PLANS.free.monthlyVerifyLimit} API calls a month. No card.`}
+      foot={signIn}
     >
-      <form action={signInWithGoogle} className="pm-auth-form">
-        <SubmitButton variant="paper" icon={<GoogleMark />} dot={false} pendingLabel="Opening Google">
-          Sign up with Google
-        </SubmitButton>
-        {err?.field === "google" && alert("signup-google-error")}
-      </form>
-
-      <OrDivider />
-
-      <form action={signup} className="pm-auth-form">
-        {err?.field === "form" && alert("signup-error")}
-        <EmailField
-          restore={!!err}
-          invalid={err?.field === "email"}
-          describedBy={err?.field === "email" ? "signup-email-error" : undefined}
-          autoFocus={err?.field === "email"}
-          error={err?.field === "email" && alert("signup-email-error")}
-        />
-        <PasswordField
-          label="Create a password"
-          autoComplete="new-password"
-          minLength={6}
-          hint="At least 6 characters."
-          invalid={err?.field === "password"}
-          describedBy={err?.field === "password" ? "signup-password-error" : undefined}
-          autoFocus={err?.field === "password"}
-          error={err?.field === "password" && alert("signup-password-error")}
-        />
+      <GoogleForm error={at("google")}>Continue with Google</GoogleForm>
+      <p className="or">or with your email</p>
+      <form action={signup} className="form" data-main>
+        {at("form")}
+        <EmailField restore={!!err} {...props("email")} />
+        <PasswordField label="Choose a password" autoComplete="new-password" minLength={6} hint="At least 6 characters." {...props("password")} />
         <SubmitButton pendingLabel="Creating your account">Create account</SubmitButton>
       </form>
-      <p className="pm-t-body pm-auth-note">
-        By creating an account you agree to the{" "}
-        <Link href="/terms" className="pm-inline-link">
-          Terms of service
-        </Link>{" "}
-        and{" "}
-        <Link href="/privacy" className="pm-inline-link">
-          Privacy policy
-        </Link>
-        .
+      <p className="note">
+        By creating an account you agree to the <Link href="/terms">terms</Link> and the <Link href="/privacy">privacy policy</Link>.
       </p>
-    </AuthShell>
+    </AuthPage>
   );
 }

@@ -2,7 +2,7 @@
 
 Document forensics as a structured evidence graph — upload a PDF, get real extracted facts and real deterministic verification findings, each pinned to its coordinates on the page.
 
-**What this is today:** a working upload → classify → extract → OCR (when needed) → verify → Evidence Rail pipeline, with a signed-in user's results saved and retrievable later (web and API), a cryptographically signed PDF dossier per result, webhook delivery, a CLI, and a public documented `/v1/*` API with API keys and a placeholder-priced billing scaffold — see [What's not built yet](#whats-not-built-yet) for what's still missing.
+**What this is today:** a working upload → classify → extract → OCR (when needed) → verify → report pipeline, with a signed-in user's results saved and retrievable later (web and API), a cryptographically signed PDF dossier per result, webhook delivery, a CLI, and a public documented `/v1/*` API with API keys and a placeholder-priced billing scaffold — see [What's not built yet](#whats-not-built-yet) for what's still missing.
 
 ## Getting started
 
@@ -11,7 +11,7 @@ npm install
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000). Uploading a PDF works out of the box in local dev — no environment variables are required for the core flow (upload → inspect → extract → verify → Evidence Rail).
+Open [http://localhost:3000](http://localhost:3000). Uploading a PDF works out of the box in local dev — no environment variables are required for the core flow (upload → inspect → extract → verify → report).
 
 ## Environment variables
 
@@ -64,7 +64,7 @@ Uploaded PDF
   → OCR (Tesseract.js, only on pages pdf-inspector flags as needing it)
   → lib/pdf/normalize.ts  (raw extraction → ProcessedDocument + ExtractedFact[])
   → lib/verification/     (Marker registry → VerificationFinding[] → Verdict)
-  → Evidence Rail          (real coordinates, real verdict, real evidence)
+  → report          (real coordinates, real verdict, real evidence)
 ```
 
 ### Verification markers

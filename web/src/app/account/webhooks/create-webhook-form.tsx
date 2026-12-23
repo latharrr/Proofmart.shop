@@ -1,35 +1,29 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import RollPill from "@/components/motion/roll-pill";
 import SecretReveal from "@/components/account/secret-reveal";
 import { createWebhook } from "./actions";
 
-const EVENTS = ["verification.completed", "verification.failed"];
-
-// Same reasoning as the API key form: the signing secret is shown once,
-// held only in local state, never put anywhere it could end up logged.
-export default function CreateWebhookForm({ used, limit, initialSecret }: { used?: number; limit?: number; initialSecret?: string }) {
+// Like the API key form: the signing secret is shown once and only ever held in local state.
+export default function CreateWebhookForm({ used, limit }: { used: number; limit: number }) {
   const [url, setUrl] = useState("");
-  const [revealedSecret, setRevealedSecret] = useState<string | null>(initialSecret ?? null);
+  const [secret, setSecret] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
 
-  if (revealedSecret) {
+  if (secret) {
     return (
-      <SecretReveal title="Copy the signing secret now." secret={revealedSecret} secretLabel="Secret" envName="PROOFMART_WEBHOOK_SECRET" onDone={() => setRevealedSecret(null)}>
-        Your endpoint is live. Every delivery carries an <code className="pm-acct-code-inline">x-proofmart-signature</code> header computed with this secret — check it before
-        trusting the body. It&rsquo;s shown once; if it&rsquo;s lost, delete the endpoint and add it again for a new one.
+      <SecretReveal title="Copy the signing secret now." secret={secret} what="secret" envName="PROOFMART_WEBHOOK_SECRET" onDone={() => setSecret(null)}>
+        Your address is live. Each delivery is signed with this secret, so check the signature before you trust the body. This is the only time you’ll see it. If it’s lost, delete the address and add it again.
       </SecretReveal>
     );
   }
 
-  const full = typeof used === "number" && typeof limit === "number" && used >= limit;
+  if (used >= limit) return <p className="alert">You’ve reached the limit of {limit} addresses. Delete one to add another.</p>;
 
   return (
     <form
-      className="pm-acct-card pm-acct-create"
-      aria-labelledby="pm-acct-create-title"
+      className="maker"
       onSubmit={(e) => {
         e.preventDefault();
         setError(null);
@@ -37,65 +31,35 @@ export default function CreateWebhookForm({ used, limit, initialSecret }: { used
           const result = await createWebhook(url);
           if ("error" in result) setError(result.error);
           else {
-            setRevealedSecret(result.secret);
+            setSecret(result.secret);
             setUrl("");
           }
         });
       }}
     >
-      <div className="pm-acct-create-text">
-        <h2 id="pm-acct-create-title" className="pm-t-heading-sm pm-acct-create-title">
-          Add an endpoint
-          {typeof used === "number" && typeof limit === "number" && (
-            <span className="pm-t-mono pm-acct-kicker-count">
-              {String(used).padStart(2, "0")} / {limit}
-            </span>
-          )}
-        </h2>
-        <p className="pm-acct-hint">
-          A public URL on your server that accepts a JSON <code className="pm-acct-code-inline">POST</code> and answers with any 2xx within 10 seconds.
-        </p>
+      <div className="field">
+        <label htmlFor="hook-url">A public address on your server</label>
+        <input
+          id="hook-url"
+          value={url}
+          onChange={(e) => setUrl(e.target.value)}
+          placeholder="https://api.example.com/proofmart"
+          inputMode="url"
+          autoComplete="off"
+          autoCapitalize="off"
+          spellCheck={false}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={error ? "hook-error" : undefined}
+        />
       </div>
-      <div className="pm-acct-create-row">
-        <label className="pm-acct-field">
-          <span className="pm-acct-sr">Endpoint URL</span>
-          <input
-            value={url}
-            onChange={(e) => setUrl(e.target.value)}
-            placeholder="https://api.example.com/hooks"
-            className="pm-acct-input pm-acct-input-mono"
-            inputMode="url"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            aria-invalid={error ? true : undefined}
-            aria-describedby={error ? "pm-acct-create-error pm-acct-events" : "pm-acct-events"}
-          />
-        </label>
-        <RollPill type="submit" dot pending={pending} pendingLabel="Adding" className="pm-acct-create-submit">
-          Add endpoint
-        </RollPill>
-      </div>
-      <div className="pm-acct-events" id="pm-acct-events">
-        <span className="pm-t-label pm-acct-events-label">Sends</span>
-        <ul className="pm-acct-event-list" aria-label="Events sent to every endpoint">
-          {EVENTS.map((ev) => (
-            <li key={ev} className="pm-t-mono pm-acct-event">
-              <span className="pm-acct-event-dot" aria-hidden="true" />
-              {ev}
-            </li>
-          ))}
-        </ul>
-        <span className="pm-acct-hint pm-acct-events-note">
-          Every endpoint receives both. Branch on the <code className="pm-acct-code-inline">x-proofmart-event</code> header.
-        </span>
-      </div>
+      <button type="submit" className="btn" disabled={pending}>
+        {pending ? "Adding" : "Add address"}
+      </button>
       {error && (
-        <p id="pm-acct-create-error" role="alert" className="pm-acct-error">
+        <p id="hook-error" role="alert" className="alert" data-tone="error">
           {error}
         </p>
       )}
-      {full && !error && <p className="pm-acct-hint">You&apos;ve reached the limit of {limit} endpoints. Delete one to add another.</p>}
     </form>
   );
 }

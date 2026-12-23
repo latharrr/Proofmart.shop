@@ -7,6 +7,8 @@ const BASE_URL = "https://proofmart.shop";
 // so they don't belong in a sitemap.
 const ROUTES: { path: string; changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]; priority: number }[] = [
   { path: "/", changeFrequency: "weekly", priority: 1 },
+  { path: "/check", changeFrequency: "monthly", priority: 0.9 },
+  { path: "/developers", changeFrequency: "monthly", priority: 0.7 },
   { path: "/security", changeFrequency: "monthly", priority: 0.5 },
   { path: "/privacy", changeFrequency: "yearly", priority: 0.2 },
   { path: "/terms", changeFrequency: "yearly", priority: 0.2 },

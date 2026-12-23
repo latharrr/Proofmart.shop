@@ -1,0 +1,673 @@
+/* ── /check: the page is one sheet of paper to drop on ── */
+
+.drop {
+  display: grid;
+  min-height: calc(100svh - var(--bar));
+  background: var(--yellow);
+}
+
+.drop-in {
+  display: grid;
+  gap: clamp(36px, 4vw, 56px);
+  align-content: center;
+  width: 100%;
+  max-width: var(--page);
+  margin: auto;
+  padding: 40px var(--gutter) 64px;
+}
+
+/* The pink recount sheet waits underneath, and slides out when a file comes near. */
+.drop-sheet {
+  --slip: 18px;
+  position: relative;
+  display: grid;
+  justify-items: start;
+  align-content: space-between;
+  gap: 34px;
+  min-height: min(56svh, 520px);
+  margin-right: 28px;
+  padding: clamp(28px, 4vw, 60px);
+  background: var(--paper);
+  box-shadow: var(--slip) var(--slip) 0 var(--pink);
+  transition: box-shadow 0.45s var(--settle);
+}
+
+[data-over] .drop-sheet {
+  --slip: 44px;
+}
+
+.drop-sheet h1 {
+  max-width: 9.4em;
+}
+
+.drop-sheet h1:focus-visible,
+.report h1:focus-visible {
+  outline: none;
+}
+
+.drop-sheet .lede {
+  max-width: 52ch;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+}
+
+.btn:has(input:focus-visible) {
+  outline: 3px solid var(--blue);
+  outline-offset: 3px;
+}
+
+/* The whole window catches a file on the home page. */
+.catch {
+  position: fixed;
+  z-index: 60;
+  inset: 0;
+  display: grid;
+  align-items: center;
+  padding: var(--gutter);
+  background: var(--pink);
+  pointer-events: none;
+  visibility: hidden;
+  translate: 100% 0;
+  transition:
+    translate 0.4s var(--out),
+    visibility 0s 0.4s;
+}
+
+.catch[data-over] {
+  visibility: visible;
+  translate: none;
+  transition-delay: 0s;
+}
+
+.catch p {
+  max-width: 8em;
+}
+
+::view-transition-group(.sheet) {
+  animation-duration: 0.5s;
+  animation-timing-function: var(--out);
+}
+
+/* ── The report ───────────────────────────────────────── */
+
+.report {
+  display: grid;
+  grid-template-columns: minmax(420px, 36.5%) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
+  min-height: calc(100svh - var(--bar));
+}
+
+.report-top,
+.report-rest {
+  padding-inline: max(var(--gutter), calc((100vw - var(--page)) / 2 + var(--gutter))) clamp(28px, 3vw, 52px);
+}
+
+.report-top {
+  display: grid;
+  align-content: start;
+  gap: 24px;
+  padding-top: clamp(36px, 4.4vw, 64px);
+  padding-bottom: 34px;
+}
+
+.report-file {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 20px;
+  align-items: baseline;
+  overflow-wrap: anywhere;
+}
+
+.report-rest {
+  grid-column: 1;
+  display: grid;
+  align-content: start;
+  gap: 52px;
+  padding-bottom: 96px;
+}
+
+/* A headline in the two plates, for more than one word. */
+.t-2.answer {
+  display: block;
+}
+
+.t-2.answer::before,
+.t-2.answer::after {
+  width: 100%;
+  text-box: inherit;
+}
+
+.answer:is([data-state="CLEAR"], [data-state="REVIEW"], [data-state="INCONCLUSIVE"])::before,
+.answer:is([data-state="CLEAR"], [data-state="REVIEW"], [data-state="INCONCLUSIVE"])::after {
+  translate: none;
+}
+
+.answer[data-state="busy"]::before {
+  animation: plate-a 0.9s ease-in-out infinite alternate;
+}
+
+.answer[data-state="busy"]::after {
+  animation: plate-b 0.9s ease-in-out infinite alternate;
+}
+
+@keyframes plate-a {
+  from {
+    translate: -0.07em -0.04em;
+  }
+  to {
+    translate: 0.01em 0;
+  }
+}
+
+@keyframes plate-b {
+  from {
+    translate: 0.07em 0.05em;
+  }
+  to {
+    translate: -0.01em 0;
+  }
+}
+
+/* ── The desk the pages lie on ────────────────────────── */
+
+.desk {
+  position: sticky;
+  top: var(--bar);
+  grid-column: 2;
+  grid-row: 1 / 3;
+  height: calc(100svh - var(--bar));
+  background: var(--blue);
+}
+
+.desk :focus-visible {
+  outline-color: var(--yellow);
+}
+
+.desk-pages {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: 26px;
+  height: 100%;
+  overflow: auto;
+  padding: 36px 138px 36px 84px;
+}
+
+.desk-pages:focus-visible {
+  outline-offset: -3px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .desk-pages {
+    scroll-behavior: smooth;
+  }
+}
+
+.desk-first,
+.pg {
+  position: relative;
+  width: 100%;
+  max-width: 800px;
+}
+
+.pg {
+  isolation: isolate;
+}
+
+.pg-paper {
+  position: absolute;
+  inset: 0;
+  background: var(--paper);
+}
+
+.pg canvas {
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+
+.pg canvas[data-drawn] {
+  opacity: 1;
+}
+
+.desk-note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 40px;
+  text-align: center;
+  font-size: 1.12rem;
+}
+
+/* The recount sheet, trying to land square on the page while the check runs. */
+.over {
+  position: absolute;
+  inset: 0;
+  background: var(--pink);
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  opacity: 0;
+  animation: land 0.8s var(--out);
+}
+
+.desk[data-busy] .over {
+  opacity: 1;
+  animation: hunt 0.9s ease-in-out infinite alternate;
+}
+
+.desk-first {
+  isolation: isolate;
+}
+
+@keyframes hunt {
+  from {
+    translate: 34px 24px;
+  }
+  to {
+    translate: 6px 4px;
+  }
+}
+
+@keyframes land {
+  from {
+    translate: 14px 10px;
+    opacity: 1;
+  }
+  45% {
+    translate: none;
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+/* Strips and flags: sticky notes run across the rows a finding is about. */
+.strip,
+.part {
+  position: absolute;
+  pointer-events: none;
+}
+
+.strip {
+  right: 0;
+  left: 0;
+  background: var(--yellow);
+  mix-blend-mode: multiply;
+  scale: 0 1;
+  transform-origin: right;
+  transition: scale 0.5s var(--out);
+}
+
+[data-tone="ours"] > .strip {
+  background: var(--pink);
+}
+
+[data-on] > .strip {
+  scale: 1;
+}
+
+.part {
+  border: 2px solid var(--mag);
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+
+[data-on] > .part {
+  opacity: 1;
+  transition-delay: 0.35s;
+}
+
+.flag {
+  position: absolute;
+  z-index: -1;
+  left: 100%;
+  height: 28px;
+  padding: 1px 12px 0 10px;
+  background: var(--yellow);
+  color: var(--ink);
+  font: 700 14px/1 var(--doc);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: 0 -50%;
+  transition: padding 0.3s var(--settle);
+  animation: flag-in 0.45s calc(0.55s + var(--i) * 0.07s) var(--out) backwards;
+}
+
+.flag[data-tone="ours"] {
+  background: var(--pink);
+  color: var(--mag-text);
+}
+
+.flag[aria-pressed="true"] {
+  z-index: 1;
+  padding-right: 26px;
+}
+
+@media (hover: hover) {
+  .flag:hover {
+    padding-right: 20px;
+  }
+}
+
+@keyframes flag-in {
+  from {
+    translate: -100% -50%;
+  }
+}
+
+/* A map of the file: which pages have something on them. */
+.desk-map {
+  position: absolute;
+  top: 36px;
+  left: 24px;
+  display: grid;
+  gap: 5px;
+  max-height: calc(100% - 72px);
+  overflow: auto;
+  scrollbar-width: none;
+}
+
+.desk-map button {
+  width: 34px;
+  height: 42px;
+  background: #ffffff2e;
+  color: #fff;
+  font: 600 14px/1 var(--doc);
+}
+
+.desk-map button[data-tone="look"] {
+  background: var(--yellow);
+  color: var(--ink);
+}
+
+.desk-map button[data-tone="ours"] {
+  background: var(--pink);
+  color: var(--mag-text);
+}
+
+.desk-map button[aria-current] {
+  box-shadow: inset 0 0 0 3px #fff;
+}
+
+.desk-map button[data-tone][aria-current] {
+  box-shadow: inset 0 0 0 3px var(--ink);
+}
+
+.desk-map button:focus-visible {
+  outline-offset: -3px;
+}
+
+/* ── What we found ────────────────────────────────────── */
+
+.finds li {
+  border-top: 2px solid var(--ink);
+  scroll-margin: calc(var(--bar) + 12px) 0 24px;
+}
+
+.finds li:last-child {
+  border-bottom: 2px solid var(--ink);
+}
+
+.finds h2 button {
+  display: grid;
+  grid-template-columns: 28px 1fr auto;
+  gap: 14px;
+  align-items: start;
+  width: 100%;
+  padding: 17px 0 15px;
+  font-weight: 700;
+  font-size: 1.24rem;
+  line-height: 1.22;
+  letter-spacing: -0.012em;
+  text-align: left;
+}
+
+.finds small,
+.more small {
+  font-weight: 500;
+  font-size: 0.94rem;
+  letter-spacing: 0;
+  color: var(--ink-2);
+}
+
+.finds h2 small {
+  padding-top: 3px;
+}
+
+@media (hover: hover) {
+  .finds h2 button:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 0.2em;
+  }
+}
+
+.find-sign {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  font: 700 17px/1 var(--doc);
+}
+
+.find-sign[data-verdict="FAIL"] {
+  background: var(--mag-text);
+  color: #fff;
+}
+
+.find-sign[data-verdict="REVIEW"] {
+  background: var(--yellow);
+}
+
+.find-sign[data-verdict="INCONCLUSIVE"] {
+  background: var(--line);
+}
+
+.find-body {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: 0 0 24px 42px;
+  animation: find-in 0.35s var(--out);
+}
+
+.find-body .sum {
+  width: 100%;
+  background: var(--ground);
+}
+
+.find-body .textbtn {
+  text-align: left;
+}
+
+@keyframes find-in {
+  from {
+    opacity: 0;
+    translate: 0 -8px;
+  }
+}
+
+.checked h2,
+.keep h2 {
+  margin-bottom: 14px;
+}
+
+.checked h2 {
+  font-size: 1.24rem;
+  letter-spacing: -0.012em;
+}
+
+.checked li {
+  display: grid;
+  grid-template-columns: 28px 9.5em 1fr;
+  gap: 14px;
+  align-items: center;
+  padding: 7px 0;
+  line-height: 1.3;
+}
+
+.checked b {
+  font-weight: 600;
+}
+
+.keep {
+  padding: 28px;
+  background: var(--yellow);
+}
+
+.keep .btn,
+.keep .row {
+  margin-top: 22px;
+}
+
+.keep .row .btn {
+  margin-top: 0;
+}
+
+/* ── Folded details ───────────────────────────────────── */
+
+.more details {
+  border-top: 1px solid var(--line);
+}
+
+.more details:last-child {
+  border-bottom: 1px solid var(--line);
+}
+
+.more summary {
+  display: flex;
+  justify-content: space-between;
+  padding: 15px 0 13px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.more summary::-webkit-details-marker {
+  display: none;
+}
+
+.more summary::after {
+  content: "+";
+  font: 700 18px/1.3 var(--doc);
+}
+
+.more details[open] summary::after {
+  content: "\2212";
+}
+
+.more dl,
+.more ul {
+  display: grid;
+  gap: 10px;
+  padding-bottom: 20px;
+}
+
+.more .note {
+  padding-bottom: 14px;
+}
+
+.more dl div {
+  display: grid;
+  grid-template-columns: 6.5em 1fr;
+  gap: 14px;
+}
+
+.more dt {
+  color: var(--ink-2);
+}
+
+.more code {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+.more dd .textbtn {
+  margin-left: 12px;
+}
+
+.more details > .textbtn {
+  margin-bottom: 22px;
+}
+
+/* On small screens the page is a window that stays put while the findings scroll under it. */
+@media (max-width: 1100px) {
+  .report {
+    display: block;
+  }
+  .report-top,
+  .report-rest {
+    padding-inline: var(--gutter);
+  }
+  .report-top {
+    gap: 18px;
+    padding-top: 34px;
+    padding-bottom: 26px;
+  }
+  .report-rest {
+    padding-top: 10px;
+  }
+  .desk {
+    z-index: 3;
+    height: 42svh;
+  }
+  .desk-pages {
+    justify-items: start;
+    padding: 18px 124px 18px 18px;
+  }
+  .desk-first,
+  .pg {
+    width: 640px;
+  }
+  .desk-map {
+    top: auto;
+    bottom: 10px;
+    left: 10px;
+    grid-auto-flow: column;
+    max-width: calc(100% - 20px);
+  }
+  .desk-map button {
+    width: 38px;
+    height: 38px;
+    background: var(--ink);
+  }
+  .finds li {
+    scroll-margin-top: calc(var(--bar) + 42svh + 8px);
+  }
+}
+
+/* A phone on its side has no room for both. */
+@media (max-width: 1100px) and (max-height: 520px) {
+  .desk {
+    position: relative;
+    top: 0;
+    height: 88svh;
+  }
+}
+
+@media (max-width: 860px) {
+  .drop-in {
+    padding-top: 26px;
+  }
+  .drop-sheet {
+    --slip: 12px;
+    min-height: 58svh;
+    margin-right: 12px;
+  }
+  .drop-sheet .btn {
+    width: 100%;
+  }
+  .drop-sheet .row {
+    width: 100%;
+  }
+  .keep {
+    padding: 24px 20px;
+  }
+}

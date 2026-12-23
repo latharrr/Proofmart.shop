@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import RollPill from "@/components/motion/roll-pill";
+import Bar from "@/components/site/bar";
 
 /** Shown when a page fails to render or a server action (revoke, delete) throws. */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -10,16 +10,17 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   }, [error]);
 
   return (
-    <main id="main" className="pm-wrap" style={{ paddingBlock: "96px" }}>
-      <div className="pm-acct-notice" role="alert">
-        <p className="pm-acct-notice-title">That didn&apos;t go through.</p>
-        <p className="pm-acct-hint">
-          Your last action may not have been saved. If you were revoking a key or deleting something, reload and check that it is gone.
-        </p>
-        <RollPill onClick={retry} variant="secondary" size="sm">
-          Reload
-        </RollPill>
-      </div>
-    </main>
+    <>
+      <Bar cta={false} />
+      <main id="main" className="lost">
+        <div role="alert">
+          <h1 className="t-1">That didn’t go through.</h1>
+          <p className="lede">If you were deleting something or revoking a key, try again and check that it’s gone.</p>
+          <button type="button" className="btn" onClick={retry}>
+            Try again
+          </button>
+        </div>
+      </main>
+    </>
   );
 }

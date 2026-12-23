@@ -17,5 +17,5 @@ export async function updatePassword(formData: FormData) {
   }
 
   await recordAuditEvent({ userId: data.user.id, eventType: "password_updated" });
-  redirect("/");
+  redirect("/documents");
 }

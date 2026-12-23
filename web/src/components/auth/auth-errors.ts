@@ -157,8 +157,6 @@ export interface LinkErrorParams {
 
 export interface LinkErrorCopy {
   kind: LinkErrorKind;
-  /** Short uppercase tag for the page eyebrow. */
-  tag: string;
   title: string;
   body: string;
   /** Provider code for support: shown small and secondary, never as the message. */
@@ -170,7 +168,6 @@ const safeRef = (v: string) => (/^[a-z0-9_.-]{2,48}$/i.test(v) ? v : undefined);
 
 const EXPIRED: Omit<LinkErrorCopy, "reference"> = {
   kind: "expired",
-  tag: "Link expired",
   title: "That email link has expired.",
   body: "Links from ProofMart work once, and only for a short time. Your account is fine. Get a fresh link for whatever you were doing.",
 };
@@ -185,9 +182,8 @@ export function linkError({ error, error_code, error_description }: LinkErrorPar
   if (!err && !code && !desc) {
     return {
       kind: "missing",
-      tag: "No link found",
       title: "This page opened without a sign-in link.",
-      body: "The link from your email may have been cut short when it was copied, or you came here directly. Click the link in the email itself, or pick up below.",
+      body: "The link from your email may have been cut short when it was copied, or you came here directly. Click the link in the email itself, or carry on from here.",
     };
   }
   if (has(code, "otp_expired") || has(all, "expired", "already been used")) {
@@ -196,7 +192,6 @@ export function linkError({ error, error_code, error_description }: LinkErrorPar
   if (has(err, "server_error", "temporarily_unavailable") || has(code, "unexpected_failure")) {
     return {
       kind: "server",
-      tag: "Server fault",
       title: "Something went wrong on our side.",
       body: "The sign-in service hit a problem while finishing your request. Nothing is wrong with your account, and nothing was changed. Try again in a moment.",
       reference: safeRef(code) ?? safeRef(err),
@@ -205,7 +200,6 @@ export function linkError({ error, error_code, error_description }: LinkErrorPar
   if (has(err, "access_denied")) {
     return {
       kind: "cancelled",
-      tag: "Google cancelled",
       title: "Google sign‑in was cancelled.",
       body: "Google didn’t hand your account back to us, usually because the window was closed or access wasn’t allowed. You’re not signed in, and nothing was changed.",
     };
@@ -213,7 +207,6 @@ export function linkError({ error, error_code, error_description }: LinkErrorPar
   if (has(all, "code verifier", "code_verifier", "flow state", "flow_state", "pkce", "both auth code")) {
     return {
       kind: "browser",
-      tag: "Different browser",
       title: "Open the link in the same browser.",
       body: "For your security, a sign-in link only works in the browser that asked for it. Open it there, or start again here.",
       reference: safeRef(code),
@@ -224,7 +217,6 @@ export function linkError({ error, error_code, error_description }: LinkErrorPar
   }
   return {
     kind: "unknown",
-    tag: "Sign-in stopped",
     title: "We couldn’t finish signing you in.",
     body: "The sign-in service turned the link down. Start again from whatever you were doing: a fresh attempt usually goes through.",
     reference: safeRef(code) ?? safeRef(err),
